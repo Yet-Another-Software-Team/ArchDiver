@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using ArchDiver.Core.Models;
 using ArchDiver.GUI.Services;
 using ArchDiver.GUI.ViewModels;
 using ArchDiver.Shared.Models;
@@ -9,152 +10,234 @@ using Xunit;
 
 namespace ArchDiver.Tests;
 
+/// <summary>
+/// Domain Use Case Test Suite for ArchDiver Architecture Exploration & GUI.
+/// Validates user journeys and architectural analysis capabilities.
+/// </summary>
 public class GuiViewModelTests
 {
-    private static Graph CreateTestGraph()
+    private static Graph CreateSampleArchitectureGraph()
     {
         var graph = new Graph();
-        var comp = new Node { Id = 1, Name = "CoreComponent", Type = NodeType.Component, Features = new double[] { 1 } };
-        var cls1 = new Node { Id = 2, Name = "ServiceA", Type = NodeType.Class, Features = new double[] { 2 } };
-        var cls2 = new Node { Id = 3, Name = "ServiceB", Type = NodeType.Class, Features = new double[] { 3 } };
+        var comp1 = new Node { Id = 1, Name = "CoreComponent", Type = NodeType.Component, Features = new double[] { 1 } };
+        var comp2 = new Node { Id = 2, Name = "ServiceComponentA", Type = NodeType.Component, Features = new double[] { 2 } };
+        var comp3 = new Node { Id = 3, Name = "ServiceComponentB", Type = NodeType.Component, Features = new double[] { 3 } };
 
-        graph.Nodes.Add(comp);
-        graph.Nodes.Add(cls1);
-        graph.Nodes.Add(cls2);
+        graph.Nodes.Add(comp1);
+        graph.Nodes.Add(comp2);
+        graph.Nodes.Add(comp3);
 
-        graph.Edges.Add(new Edge { SourceId = 1, TargetId = 2, Type = EdgeType.ComponentContainsClass });
-        graph.Edges.Add(new Edge { SourceId = 1, TargetId = 3, Type = EdgeType.ComponentContainsClass });
-        graph.Edges.Add(new Edge { SourceId = 2, TargetId = 3, Type = EdgeType.ClassImportsClass });
+        graph.Edges.Add(new Edge { SourceId = 1, TargetId = 2, Type = EdgeType.ComponentContainsComponent });
+        graph.Edges.Add(new Edge { SourceId = 1, TargetId = 3, Type = EdgeType.ComponentContainsComponent });
+        graph.Edges.Add(new Edge { SourceId = 2, TargetId = 3, Type = EdgeType.ComponentContainsComponent });
 
         return graph;
     }
 
+    #region Use Case 1: Workspace & Project Lifecycle
+
     [Fact]
-    public void LoadGraph_PopulatesNodesAndEdgesFromCoreGraph()
+    public void UseCase_LaunchApplication_PresentsReadyWorkspaceForProjectSelection()
     {
+        // When an architect starts ArchDiver without an active project
         var vm = new MainWindowViewModel();
-        var graph = CreateTestGraph();
+
+        // The system presents the initial workspace selector without preloading synthetic or residual projects
+        Assert.False(vm.IsProjectLoaded);
+        Assert.Empty(vm.Nodes);
+        Assert.Empty(vm.Edges);
+        Assert.Null(vm.SelectedNode);
+        Assert.False(string.IsNullOrWhiteSpace(vm.StatusText));
+    }
+
+    [Fact]
+    public void UseCase_CloseActiveProject_ResetsStateAndReturnsToWorkspaceSelection()
+    {
+        // Given an architect is inspecting an active architecture project
+        var vm = new MainWindowViewModel();
+        vm.LoadGraph(CreateSampleArchitectureGraph());
+        Assert.True(vm.IsProjectLoaded);
+        Assert.NotEmpty(vm.Nodes);
+
+        // When the architect closes the active project to switch repositories
+        vm.CloseProject();
+
+        // The workspace is cleanly reset and ready for the next project
+        Assert.False(vm.IsProjectLoaded);
+        Assert.Empty(vm.Nodes);
+        Assert.Empty(vm.Edges);
+        Assert.Null(vm.SelectedNode);
+    }
+
+    #endregion
+
+    #region Use Case 2: Component-Level Architecture Discovery
+
+    [Fact]
+    public void UseCase_ExploreArchitecture_IsolatesComponentBoundariesAndFiltersClasses()
+    {
+        // Given an analyzed system containing high-level components and granular internal classes
+        var vm = new MainWindowViewModel();
+        var mixedGraph = new Graph();
+        mixedGraph.Nodes.Add(new Node { Id = 1, Name = "AuthSubsystem", Type = NodeType.Component });
+        mixedGraph.Nodes.Add(new Node { Id = 2, Name = "JwtTokenHelper", Type = NodeType.Class });
+        mixedGraph.Nodes.Add(new Node { Id = 3, Name = "UserSubsystem", Type = NodeType.Component });
+        mixedGraph.Edges.Add(new Edge { SourceId = 1, TargetId = 3, Type = EdgeType.ComponentContainsComponent });
+
+        // When the high-level architecture view is loaded
+        vm.LoadGraph(mixedGraph);
+
+        // The visualization strictly isolates Component boundaries, hiding class-level clutter
+        Assert.Equal(2, vm.Nodes.Count);
+        Assert.All(vm.Nodes, n => Assert.Equal(NodeType.Component, n.Type));
+        Assert.Contains(vm.Nodes, n => n.Name == "AuthSubsystem");
+        Assert.Contains(vm.Nodes, n => n.Name == "UserSubsystem");
+    }
+
+    [Fact]
+    public void UseCase_ExploreArchitecture_PopulatesSubsystemsAndInterComponentDependencies()
+    {
+        // Given a codebase with interconnected subsystems and smell evaluations
+        var vm = new MainWindowViewModel();
+        var graph = CreateSampleArchitectureGraph();
         var smells = new Dictionary<int, float> { { 2, 0.85f } };
 
+        // When loading the architecture
         vm.LoadGraph(graph, smells);
 
+        // Subsystems and their dependencies are accurately rendered
         Assert.Equal(3, vm.Nodes.Count);
         Assert.Equal(3, vm.Edges.Count);
         Assert.Equal(3, vm.NodeCount);
         Assert.Equal(3, vm.EdgeCount);
 
-        var serviceANode = vm.Nodes.First(n => n.Id == 2);
-        Assert.True(serviceANode.HasSmell);
-        Assert.Equal(0.85f, serviceANode.SmellScore);
+        var serviceNode = vm.Nodes.First(n => n.Id == 2);
+        Assert.True(serviceNode.HasSmell);
+        Assert.Equal(0.85f, serviceNode.SmellScore);
     }
 
+    #endregion
+
+    #region Use Case 3: Architectural Smell Identification & Risk Prioritization
+
     [Fact]
-    public void NodeViewModel_SmellThreshold_SetsHasSmellAccurately()
+    public void UseCase_IdentifyArchitecturalSmells_FlagsHighConfidenceGodComponents()
     {
-        var node = new Node { Id = 10, Name = "SmellyClass", Type = NodeType.Class, Features = Array.Empty<double>() };
+        // Given a component evaluated by the GNN model with high smell confidence
+        var node = new Node { Id = 10, Name = "CentralManager", Type = NodeType.Component, Features = [] };
 
         var highSmellVm = new NodeViewModel(node, 0, 0, 0.82f);
-        Assert.True(highSmellVm.HasSmell);
-
         var lowSmellVm = new NodeViewModel(node, 0, 0, 0.40f);
+
+        // High confidence triggers God Component classification with High severity
+        Assert.True(highSmellVm.HasSmell);
+        Assert.Equal("God Component", highSmellVm.SmellName);
+        Assert.Equal(NodeSeverity.High, highSmellVm.Severity);
+
+        // Low confidence remains classified as clean
         Assert.False(lowSmellVm.HasSmell);
+        Assert.Equal("Clean Component", lowSmellVm.SmellName);
+        Assert.Equal(NodeSeverity.Low, lowSmellVm.Severity);
     }
 
     [Fact]
-    public void AddNode_IncreasesNodeCountAndSelectsNewNode()
+    public void UseCase_SummarizeProjectHealth_AggregatesSmellSeverityMetrics()
     {
+        // Given an architecture with clean, medium, and high severity components
         var vm = new MainWindowViewModel();
-        vm.LoadGraph(CreateTestGraph());
-        int initialCount = vm.Nodes.Count;
+        var graph = new Graph();
+        graph.Nodes.Add(new Node { Id = 1, Name = "CleanService", Type = NodeType.Component });
+        graph.Nodes.Add(new Node { Id = 2, Name = "WarningService", Type = NodeType.Component });
+        graph.Nodes.Add(new Node { Id = 3, Name = "GodComponentService", Type = NodeType.Component });
 
-        vm.NewNodeName = "MyTestComponent";
-        vm.NewNodeType = NodeType.Component;
-        vm.AddNode();
-
-        Assert.Equal(initialCount + 1, vm.Nodes.Count);
-        Assert.NotNull(vm.SelectedNode);
-        Assert.Equal("MyTestComponent", vm.SelectedNode!.Name);
-        Assert.Equal(NodeType.Component, vm.SelectedNode.Type);
-    }
-
-    [Fact]
-    public void DeleteSelectedNode_RemovesNodeAndConnectedEdges()
-    {
-        var vm = new MainWindowViewModel();
-        vm.LoadGraph(CreateTestGraph());
-        var nodeToDelete = vm.Nodes.First(n => n.Id == 1);
-        int initialNodeCount = vm.Nodes.Count;
-        int connectedEdgesCount = vm.Edges.Count(e => e.Source == nodeToDelete || e.Target == nodeToDelete);
-        int initialEdgeCount = vm.Edges.Count;
-
-        vm.SelectedNode = nodeToDelete;
-        vm.DeleteSelectedNode();
-
-        Assert.Null(vm.SelectedNode);
-        Assert.Equal(initialNodeCount - 1, vm.Nodes.Count);
-        Assert.Equal(initialEdgeCount - connectedEdgesCount, vm.Edges.Count);
-        Assert.DoesNotContain(nodeToDelete, vm.Nodes);
-    }
-
-    [Fact]
-    public void AddEdge_CreatesNewEdgeBetweenNodes()
-    {
-        var vm = new MainWindowViewModel();
-        vm.LoadGraph(CreateTestGraph());
-        var src = vm.Nodes.First(n => n.Id == 3);
-        var dst = vm.Nodes.First(n => n.Id == 2);
-
-        int initialEdgeCount = vm.Edges.Count;
-
-        vm.NewEdgeSource = src;
-        vm.NewEdgeTarget = dst;
-        vm.NewEdgeType = EdgeType.ClassImportsClass;
-        vm.AddEdge();
-
-        Assert.Equal(initialEdgeCount + 1, vm.Edges.Count);
-        Assert.Contains(vm.Edges, e => e.Source == src && e.Target == dst && e.Type == EdgeType.ClassImportsClass);
-    }
-
-    [Fact]
-    public void EdgeFilters_HideOrShowEdgesByType()
-    {
-        var vm = new MainWindowViewModel();
-        vm.LoadGraph(CreateTestGraph());
-
-        // Turn off contains edges
-        vm.ShowContainsEdges = false;
-
-        foreach (var edge in vm.Edges)
+        var smells = new Dictionary<int, float>
         {
-            if (edge.Type == EdgeType.ComponentContainsClass)
+            { 1, 0.20f },
+            { 2, 0.55f },
+            { 3, 0.85f }
+        };
+
+        // When the project is analyzed
+        vm.LoadGraph(graph, smells);
+
+        // Executive summary cards report accurate severity distribution
+        Assert.Equal(2, vm.TotalSmellsCount);
+        Assert.Equal(1, vm.HighSeverityCount);
+        Assert.Equal(1, vm.MediumSeverityCount);
+        Assert.Equal(0, vm.LowSeverityCount);
+    }
+
+    #endregion
+
+    #region Use Case 4: Deep Component Inspection & AST Complexity Metrics
+
+    [Fact]
+    public void UseCase_InspectComponent_PresentsRealMethodComplexityAndAverages()
+    {
+        // Given a parsed component with AST extracted method metrics
+        var vm = new MainWindowViewModel();
+        var graph = new Graph();
+        graph.Nodes.Add(new Node { Id = 1, Name = "PaymentGateway", Type = NodeType.Component });
+
+        var realMethods = new Dictionary<string, List<MethodResult>>
+        {
+            ["PaymentGateway"] = new List<MethodResult>
             {
-                Assert.False(edge.IsVisible);
+                new() { Name = "ExecuteTransaction", AccessLevel = "Public", LinesOfCode = 45, CyclomaticComplexity = 6, Params = ["amount", "token"], UniqueLocalIdentifiers = 8 },
+                new() { Name = "VerifySignature", AccessLevel = "Private", LinesOfCode = 20, CyclomaticComplexity = 4, Params = ["sig"], UniqueLocalIdentifiers = 4 }
             }
-        }
+        };
 
-        // Turn contains edges back on
-        vm.ShowContainsEdges = true;
-        Assert.Contains(vm.Edges, e => e.IsVisible && e.Type == EdgeType.ComponentContainsClass);
+        // When inspecting the component
+        vm.LoadGraph(graph, null, realMethods);
+
+        var node = vm.Nodes.First(n => n.Name == "PaymentGateway");
+
+        // The inspector presents constituent method metrics
+        Assert.True(node.HasMethods);
+        Assert.Equal(2, node.Methods.Count);
+
+        var m1 = node.Methods[0];
+        Assert.Equal("ExecuteTransaction", m1.Name);
+        Assert.Equal("Public", m1.AccessLevel);
+        Assert.Equal(45, m1.LinesOfCode);
+        Assert.Equal(6, m1.CyclomaticComplexity);
+        Assert.Equal(8, m1.UniqueLocalIdentifiers);
+
+        // Overall component complexity averages are derived from real methods
+        Assert.Equal(5, node.AverageCyclomaticComplexity); // (6 + 4) / 2
+        Assert.Equal(12, node.UniqueIdentifiersCount);      // 8 + 4
     }
 
     [Fact]
-    public void GraphLayoutEngine_CircularLayout_AssignsDistinctCoordinates()
+    public void UseCase_InspectComponent_HandlesPureNamespaceOrContractComponentsWithoutMethods()
     {
-        var vm = new MainWindowViewModel();
-        vm.LoadGraph(CreateTestGraph());
-        GraphLayoutEngine.ApplyCircularLayout(vm.Nodes, 400, 300, 200);
+        // Given a component that acts as a schema, namespace, or data contract without methods
+        var node = new Node { Id = 1, Name = "ContractsNamespace", Type = NodeType.Component };
+        var vm = new NodeViewModel(node);
 
-        var distinctPositions = vm.Nodes.Select(n => (Math.Round(n.X, 1), Math.Round(n.Y, 1))).Distinct().Count();
-        Assert.True(distinctPositions > 1);
+        // The inspector accurately indicates no methods are declared without inventing synthetic records
+        Assert.Empty(vm.Methods);
+        Assert.False(vm.HasMethods);
+        Assert.Equal(0, vm.AverageCyclomaticComplexity);
+        Assert.Equal(0, vm.UniqueIdentifiersCount);
     }
 
+    #endregion
+
+    #region Use Case 5: Architecture Visual Exploration & Dependency Filtering
+
     [Fact]
-    public void GraphLayoutEngine_ForceDirected_RunsWithoutError()
+    public void UseCase_VisualizeArchitecture_ForceDirectedLayoutDispersesComponents()
     {
+        // Given a dense architecture graph
         var vm = new MainWindowViewModel();
-        vm.LoadGraph(CreateTestGraph());
+        vm.LoadGraph(CreateSampleArchitectureGraph());
+
+        // When running force-directed simulation
         GraphLayoutEngine.ApplyForceDirectedLayout(vm.Nodes, vm.Edges, 400, 300, 30);
 
+        // Components receive valid non-degenerate spatial coordinates
         foreach (var node in vm.Nodes)
         {
             Assert.False(double.IsNaN(node.X));
@@ -163,10 +246,115 @@ public class GuiViewModelTests
     }
 
     [Fact]
-    public void CoreGraphService_AnalyzesDirectory_ReturnsValidGraph()
+    public void UseCase_VisualizeArchitecture_CircularLayoutArrangesComponentsInRadialRing()
     {
+        // Given multiple architecture components
+        var vm = new MainWindowViewModel();
+        vm.LoadGraph(CreateSampleArchitectureGraph());
+
+        // When applying circular layout
+        GraphLayoutEngine.ApplyCircularLayout(vm.Nodes, 400, 300, 200);
+
+        // Components are positioned distinctly along angular paths
+        var distinctPositions = vm.Nodes.Select(n => (Math.Round(n.X, 1), Math.Round(n.Y, 1))).Distinct().Count();
+        Assert.True(distinctPositions > 1);
+    }
+
+    [Fact]
+    public void UseCase_FilterDependencies_TogglesContainmentEdgesToHighlightBehavioralCouplings()
+    {
+        // Given an architecture graph containing containment hierarchies
+        var vm = new MainWindowViewModel();
+        vm.LoadGraph(CreateSampleArchitectureGraph());
+
+        // When the architect hides containment edges to focus purely on behavioral couplings
+        vm.ShowContainsEdges = false;
+        foreach (var edge in vm.Edges.Where(e => e.Type == EdgeType.ComponentContainsComponent))
+        {
+            Assert.False(edge.IsVisible);
+        }
+
+        // When re-enabling containment edges
+        vm.ShowContainsEdges = true;
+        Assert.Contains(vm.Edges, e => e.IsVisible && e.Type == EdgeType.ComponentContainsComponent);
+    }
+
+    #endregion
+
+    #region Use Case 6: Architecture Authoring & Subsystem Modification
+
+    [Fact]
+    public void UseCase_AuthorArchitecture_AddNewSubsystemComponent()
+    {
+        // Given an active architecture
+        var vm = new MainWindowViewModel();
+        vm.LoadGraph(CreateSampleArchitectureGraph());
+        int initialCount = vm.Nodes.Count;
+
+        // When an architect adds a new subsystem component
+        vm.NewNodeName = "NotificationSubsystem";
+        vm.NewNodeType = NodeType.Component;
+        vm.AddNode();
+
+        // The subsystem is registered and immediately selected
+        Assert.Equal(initialCount + 1, vm.Nodes.Count);
+        Assert.NotNull(vm.SelectedNode);
+        Assert.Equal("NotificationSubsystem", vm.SelectedNode!.Name);
+        Assert.Equal(NodeType.Component, vm.SelectedNode.Type);
+    }
+
+    [Fact]
+    public void UseCase_AuthorArchitecture_DeleteSubsystemAndPruneConnectedEdges()
+    {
+        // Given an active architecture with connected subsystems
+        var vm = new MainWindowViewModel();
+        vm.LoadGraph(CreateSampleArchitectureGraph());
+        var nodeToDelete = vm.Nodes.First(n => n.Id == 1);
+        int initialNodeCount = vm.Nodes.Count;
+        int connectedEdgesCount = vm.Edges.Count(e => e.Source == nodeToDelete || e.Target == nodeToDelete);
+        int initialEdgeCount = vm.Edges.Count;
+
+        // When the architect removes the component
+        vm.SelectedNode = nodeToDelete;
+        vm.DeleteSelectedNode();
+
+        // The component and all associated dependencies are pruned
+        Assert.Null(vm.SelectedNode);
+        Assert.Equal(initialNodeCount - 1, vm.Nodes.Count);
+        Assert.Equal(initialEdgeCount - connectedEdgesCount, vm.Edges.Count);
+        Assert.DoesNotContain(nodeToDelete, vm.Nodes);
+    }
+
+    [Fact]
+    public void UseCase_AuthorArchitecture_ConnectSubsystemsWithDependencyEdge()
+    {
+        // Given two existing subsystems
+        var vm = new MainWindowViewModel();
+        vm.LoadGraph(CreateSampleArchitectureGraph());
+        var src = vm.Nodes.First(n => n.Id == 3);
+        var dst = vm.Nodes.First(n => n.Id == 2);
+        int initialEdgeCount = vm.Edges.Count;
+
+        // When establishing a dependency between them
+        vm.NewEdgeSource = src;
+        vm.NewEdgeTarget = dst;
+        vm.NewEdgeType = EdgeType.ComponentContainsComponent;
+        vm.AddEdge();
+
+        // The directional dependency is created
+        Assert.Equal(initialEdgeCount + 1, vm.Edges.Count);
+        Assert.Contains(vm.Edges, e => e.Source == src && e.Target == dst);
+    }
+
+    #endregion
+
+    #region Use Case 7: End-to-End Codebase Analysis
+
+    [Fact]
+    public void UseCase_AnalyzeCodebase_ProcessesSourceDirectoryAndProducesGraph()
+    {
+        // Given an existing repository directory
         var service = new CoreGraphService();
-        // Analyze src/ArchDiver.Shared directory using ArchDiver.Core
         string sharedDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "ArchDiver.Shared"));
         if (!Directory.Exists(sharedDir))
         {
@@ -175,12 +363,17 @@ public class GuiViewModelTests
 
         if (Directory.Exists(sharedDir))
         {
+            // When analyzing the directory
             var output = service.AnalyzeDirectory(sharedDir);
 
+            // Core extracts files, generates architecture graph, and computes smell predictions
             Assert.NotNull(output.Graph);
             Assert.NotEmpty(output.Graph.Nodes);
             Assert.True(output.ScannedFiles > 0);
             Assert.NotNull(output.SmellPredictions);
+            Assert.NotNull(output.ComponentMethodsByName);
         }
     }
+
+    #endregion
 }

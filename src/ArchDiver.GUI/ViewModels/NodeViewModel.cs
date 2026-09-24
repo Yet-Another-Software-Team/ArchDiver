@@ -1,10 +1,14 @@
 using System;
-using ArchDiver.Shared.Models;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
+using ArchDiver.Shared.Models;
 
 namespace ArchDiver.GUI.ViewModels;
 
-public partial class NodeViewModel : ViewModelBase
+
+public partial class NodeViewModel : ObservableObject
 {
     private readonly Node _model;
 
@@ -15,10 +19,10 @@ public partial class NodeViewModel : ViewModelBase
     private double _y;
 
     [ObservableProperty]
-    private double _width = 110;
+    private double _width = 52;
 
     [ObservableProperty]
-    private double _height = 50;
+    private double _height = 52;
 
     [ObservableProperty]
     private bool _isSelected;
@@ -30,16 +34,32 @@ public partial class NodeViewModel : ViewModelBase
     private bool _isHighlighted;
 
     [ObservableProperty]
+    private float _smellScore;
+
+    [ObservableProperty]
+    private bool _hasSmell;
+
+    [ObservableProperty]
+    private NodeSeverity _severity = NodeSeverity.Low;
+
+    [ObservableProperty]
+    private string _smellName = "Clean Component";
+
+    [ObservableProperty]
     private int _inDegree;
 
     [ObservableProperty]
     private int _outDegree;
 
     [ObservableProperty]
-    private float _smellScore;
+    private int _uniqueIdentifiersCount = 0;
 
     [ObservableProperty]
-    private bool _hasSmell;
+    private int _averageCyclomaticComplexity = 0;
+
+    public ObservableCollection<MethodMetricItem> Methods { get; } = new();
+
+    public bool HasMethods => Methods.Count > 0;
 
     public NodeViewModel(Node model, double x = 0, double y = 0, float smellScore = 0f)
     {
@@ -47,77 +67,82 @@ public partial class NodeViewModel : ViewModelBase
         _x = x;
         _y = y;
         _smellScore = smellScore;
-        _hasSmell = smellScore >= 0.75f;
-        _width = model.Type == NodeType.Component ? 130 : 110;
-        _height = model.Type == NodeType.Component ? 54 : 46;
+        _width = 52;
+        _height = 52;
+
+        UpdateSmellProfile(smellScore);
+    }
+
+    public void UpdateSmellProfile(float score)
+    {
+        SmellScore = score;
+        if (score >= 0.70f)
+        {
+            Severity = NodeSeverity.High;
+            HasSmell = true;
+            SmellName = "God Component";
+        }
+        else if (score >= 0.50f)
+        {
+            Severity = NodeSeverity.Medium;
+            HasSmell = true;
+            SmellName = "Feature Concentration";
+        }
+        else
+        {
+            Severity = NodeSeverity.Low;
+            HasSmell = false;
+            SmellName = "Clean Component";
+        }
+    }
+
+    public void SetRealMethods(IEnumerable<MethodMetricItem> methods)
+    {
+        Methods.Clear();
+        bool first = true;
+        foreach (var m in methods)
+        {
+            if (first)
+            {
+                m.IsExpanded = true;
+                first = false;
+            }
+            Methods.Add(m);
+        }
+
+        if (Methods.Count > 0)
+        {
+            AverageCyclomaticComplexity = (int)Math.Round(Methods.Average(m => m.CyclomaticComplexity));
+            UniqueIdentifiersCount = Methods.Sum(m => m.UniqueLocalIdentifiers);
+        }
+        else
+        {
+            AverageCyclomaticComplexity = 0;
+            UniqueIdentifiersCount = 0;
+        }
+
+        OnPropertyChanged(nameof(Methods));
+        OnPropertyChanged(nameof(HasMethods));
     }
 
     public Node Model => _model;
 
     public int Id => _model.Id;
 
-    public string Name
-    {
-        get => _model.Name;
-        set
-        {
-            if (_model.Name != value)
-            {
-                _model.Name = value;
-                OnPropertyChanged();
-            }
-        }
-    }
+    public string Name => _model.Name;
 
-    public NodeType Type
-    {
-        get => _model.Type;
-        set
-        {
-            if (_model.Type != value)
-            {
-                _model.Type = value;
-                Width = value == NodeType.Component ? 130 : 110;
-                Height = value == NodeType.Component ? 54 : 46;
-                OnPropertyChanged();
-                OnPropertyChanged(nameof(TypeDisplayName));
-            }
-        }
-    }
+    public NodeType Type => _model.Type;
 
-    public double[] Features
-    {
-        get => _model.Features;
-        set
-        {
-            _model.Features = value;
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(FeaturesString));
-        }
-    }
-
-    public string TypeDisplayName => Type switch
-    {
-        NodeType.Component => "Component (Module)",
-        NodeType.Class => "Class / Type",
-        _ => Type.ToString()
-    };
-
-    public string FeaturesString => Features.Length == 0
-        ? "None"
-        : string.Join(", ", Features);
-
-    public string SmellScoreDisplay => SmellScore > 0
-        ? $"{SmellScore:P1} {(HasSmell ? "(Smell Alert!)" : "(Low Risk)")}"
-        : "Not evaluated";
-
-    public int TotalDegree => InDegree + OutDegree;
+    public double[] Features => _model.Features;
 
     public bool ContainsPoint(double px, double py)
     {
-        double halfW = Width / 2.0;
-        double halfH = Height / 2.0;
-        return px >= (X - halfW) && px <= (X + halfW) &&
-               py >= (Y - halfH) && py <= (Y + halfH);
+        double dx = px - (X + Width / 2);
+        double dy = py - (Y + Height / 2);
+        double r = Math.Max(Width, Height) / 2;
+        return (dx * dx + dy * dy) <= (r * r);
     }
+
+    public int EfferentCount => OutDegree;
+    public int AfferentCount => InDegree;
 }

@@ -8,7 +8,7 @@ namespace ArchDiver.GUI.Services;
 
 public static class GraphLayoutEngine
 {
-    public static void ApplyCircularLayout(IReadOnlyList<NodeViewModel> nodes, double centerX, double centerY, double radius)
+    public static void ApplyCircularLayout(IReadOnlyList<NodeViewModel> nodes, double centerX, double centerY, double radius = 240)
     {
         if (nodes.Count == 0) return;
 

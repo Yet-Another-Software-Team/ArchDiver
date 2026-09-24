@@ -37,32 +37,25 @@ public class GraphCanvasControl : Control
     public static readonly StyledProperty<bool> ShowGridProperty =
         AvaloniaProperty.Register<GraphCanvasControl, bool>(nameof(ShowGrid), defaultValue: true);
 
-    public static readonly StyledProperty<bool> ShowEdgeLabelsProperty =
-        AvaloniaProperty.Register<GraphCanvasControl, bool>(nameof(ShowEdgeLabels), defaultValue: true);
+    // Brushes and Pens matching the modern sleek mockup palette
+    private static readonly IBrush CanvasBgBrush = new SolidColorBrush(Color.FromRgb(15, 20, 30));
+    private static readonly IBrush GridDotBrush = new SolidColorBrush(Color.FromArgb(45, 148, 163, 184));
 
-    // Brushes and Pens cached for fast rendering
-    private static readonly IBrush BackgroundBrush = new SolidColorBrush(Color.FromRgb(20, 24, 33));
-    private static readonly IBrush GridDotBrush = new SolidColorBrush(Color.FromArgb(40, 255, 255, 255));
-    private static readonly IBrush ComponentFill = new SolidColorBrush(Color.FromRgb(30, 41, 59));
-    private static readonly IBrush ComponentHeader = new SolidColorBrush(Color.FromRgb(59, 130, 246));
-    private static readonly IPen ComponentPen = new Pen(new SolidColorBrush(Color.FromRgb(96, 165, 250)), 1.5);
+    // Vibrant Node Brushes (Solid Squircles)
+    private static readonly IBrush BlueNodeBrush = new SolidColorBrush(Color.FromRgb(74, 159, 255));   // Clean / Low
+    private static readonly IBrush AmberNodeBrush = new SolidColorBrush(Color.FromRgb(217, 145, 18));  // Medium / Cyclic
+    private static readonly IBrush RedNodeBrush = new SolidColorBrush(Color.FromRgb(220, 53, 53));     // High Severity
 
-    private static readonly IBrush ClassFill = new SolidColorBrush(Color.FromRgb(26, 46, 38));
-    private static readonly IBrush ClassHeader = new SolidColorBrush(Color.FromRgb(16, 185, 129));
-    private static readonly IPen ClassPen = new Pen(new SolidColorBrush(Color.FromRgb(52, 211, 153)), 1.5);
+    // Node Outline & Selection
+    private static readonly IPen SelectedNodeRingPen = new Pen(new SolidColorBrush(Color.FromRgb(255, 255, 255)), 2.8);
+    private static readonly IPen HoverNodeRingPen = new Pen(new SolidColorBrush(Color.FromArgb(160, 255, 255, 255)), 1.8);
 
-    private static readonly IPen SelectionPen = new Pen(new SolidColorBrush(Color.FromRgb(250, 204, 21)), 2.5);
-    private static readonly IPen HighlightPen = new Pen(new SolidColorBrush(Color.FromRgb(56, 189, 248)), 2.0);
-    private static readonly IPen SmellPen = new Pen(new SolidColorBrush(Color.FromRgb(239, 68, 68)), 2.0);
+    // Edge Pens matching mockup colors
+    private static readonly IPen BlueEdgePen = new Pen(new SolidColorBrush(Color.FromRgb(74, 159, 255)), 2.2);
+    private static readonly IPen AmberEdgePen = new Pen(new SolidColorBrush(Color.FromRgb(217, 145, 18)), 2.2);
+    private static readonly IPen SelectedEdgePen = new Pen(new SolidColorBrush(Color.FromRgb(255, 255, 255)), 2.8);
 
-    // Edge pens
-    private static readonly IPen ContainsCompPen = new Pen(new SolidColorBrush(Color.FromRgb(245, 158, 11)), 2.0, DashStyle.Dash);
-    private static readonly IPen ContainsClassPen = new Pen(new SolidColorBrush(Color.FromRgb(59, 130, 246)), 2.0);
-    private static readonly IPen ContainedByCompPen = new Pen(new SolidColorBrush(Color.FromRgb(168, 85, 247)), 2.0, DashStyle.Dot);
-    private static readonly IPen ImportsPen = new Pen(new SolidColorBrush(Color.FromRgb(16, 185, 129)), 2.0);
-
-    private static readonly IBrush LabelBgBrush = new SolidColorBrush(Color.FromArgb(220, 15, 23, 42));
-    private static readonly IPen LabelBorderPen = new Pen(new SolidColorBrush(Color.FromArgb(120, 148, 163, 184)), 1.0);
+    private static readonly Typeface MonospaceTypeface = new Typeface("JetBrains Mono, Consolas, Roboto Mono, Courier New, monospace");
 
     // Interaction state
     private NodeViewModel? _draggedNode;
@@ -80,8 +73,7 @@ public class GraphCanvasControl : Control
             ZoomProperty,
             PanXProperty,
             PanYProperty,
-            ShowGridProperty,
-            ShowEdgeLabelsProperty);
+            ShowGridProperty);
     }
 
     public GraphCanvasControl()
@@ -135,12 +127,6 @@ public class GraphCanvasControl : Control
     {
         get => GetValue(ShowGridProperty);
         set => SetValue(ShowGridProperty, value);
-    }
-
-    public bool ShowEdgeLabels
-    {
-        get => GetValue(ShowEdgeLabelsProperty);
-        set => SetValue(ShowEdgeLabelsProperty, value);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -223,7 +209,7 @@ public class GraphCanvasControl : Control
 
         if (currentPoint.Properties.IsLeftButtonPressed)
         {
-            // 1. Check if clicked a node (reverse iteration to hit top-most first)
+            // 1. Check if clicked a node
             NodeViewModel? hitNode = null;
             if (Nodes != null)
             {
@@ -260,7 +246,7 @@ public class GraphCanvasControl : Control
                 return;
             }
 
-            // 3. Clicked empty background: start panning or clear selection
+            // 3. Clicked empty background: deselect or pan
             SelectedNode = null;
             SelectedEdge = null;
             _isPanning = true;
@@ -287,8 +273,8 @@ public class GraphCanvasControl : Control
 
         if (_draggedNode != null)
         {
-            _draggedNode.X = graphPt.X - _dragOffset.X;
-            _draggedNode.Y = graphPt.Y - _dragOffset.Y;
+            _draggedNode.X = Math.Round(graphPt.X - _dragOffset.X);
+            _draggedNode.Y = Math.Round(graphPt.Y - _dragOffset.Y);
             InvalidateVisual();
             e.Handled = true;
             return;
@@ -387,7 +373,7 @@ public class GraphCanvasControl : Control
         base.Render(context);
 
         // 1. Draw canvas background
-        context.DrawRectangle(BackgroundBrush, null, new Rect(0, 0, Bounds.Width, Bounds.Height));
+        context.DrawRectangle(CanvasBgBrush, null, new Rect(0, 0, Bounds.Width, Bounds.Height));
 
         // 2. Push Zoom & Pan matrix transform
         var transform = Matrix.CreateScale(Zoom, Zoom) * Matrix.CreateTranslation(PanX, PanY);
@@ -427,7 +413,7 @@ public class GraphCanvasControl : Control
         var topLeft = ScreenToGraph(new Point(0, 0));
         var botRight = ScreenToGraph(new Point(Bounds.Width, Bounds.Height));
 
-        int step = 40;
+        int step = 32;
         double startX = Math.Floor(topLeft.X / step) * step;
         double endX = Math.Ceiling(botRight.X / step) * step;
         double startY = Math.Floor(topLeft.Y / step) * step;
@@ -455,57 +441,29 @@ public class GraphCanvasControl : Control
         double unitX = dx / dist;
         double unitY = dy / dist;
 
-        double srcRadius = Math.Min(edge.Source.Width, edge.Source.Height) / 2.0;
-        double tgtRadius = Math.Min(edge.Target.Width, edge.Target.Height) / 2.0;
+        // Radius for square node boundary: 26px
+        double nodeHalf = 26.0;
 
-        var startPt = new Point(src.X + unitX * srcRadius, src.Y + unitY * srcRadius);
-        var endPt = new Point(tgt.X - unitX * tgtRadius, tgt.Y - unitY * tgtRadius);
+        var startPt = new Point(src.X + unitX * nodeHalf, src.Y + unitY * nodeHalf);
+        var endPt = new Point(tgt.X - unitX * nodeHalf, tgt.Y - unitY * nodeHalf);
 
-        IPen pen = edge.Type switch
-        {
-            EdgeType.ComponentContainsComponent => ContainsCompPen,
-            EdgeType.ComponentContainsClass => ContainsClassPen,
-            EdgeType.ClassContainedByComponent => ContainedByCompPen,
-            EdgeType.ClassImportsClass => ImportsPen,
-            _ => ContainsClassPen
-        };
+        // Color matches source node theme or Amber for cyclic
+        bool isAmber = edge.Source.Severity == NodeSeverity.Medium || edge.Target.Severity == NodeSeverity.Medium;
+        IPen pen = isAmber ? AmberEdgePen : BlueEdgePen;
 
         if (edge.IsSelected)
         {
-            pen = SelectionPen;
-        }
-        else if (edge.IsHighlighted)
-        {
-            pen = HighlightPen;
+            pen = SelectedEdgePen;
         }
 
         context.DrawLine(pen, startPt, endPt);
         DrawArrowHead(context, endPt, unitX, unitY, pen.Brush);
-
-        if (ShowEdgeLabels)
-        {
-            Point mid = new Point((startPt.X + endPt.X) / 2.0, (startPt.Y + endPt.Y) / 2.0);
-            var labelText = new FormattedText(
-                edge.Label,
-                CultureInfo.InvariantCulture,
-                FlowDirection.LeftToRight,
-                Typeface.Default,
-                9,
-                Brushes.LightGray);
-
-            double pillW = labelText.Width + 12;
-            double pillH = labelText.Height + 6;
-            var pillRect = new RoundedRect(new Rect(mid.X - pillW / 2, mid.Y - pillH / 2, pillW, pillH), 4);
-
-            context.DrawRectangle(LabelBgBrush, LabelBorderPen, pillRect);
-            context.DrawText(labelText, new Point(mid.X - labelText.Width / 2, mid.Y - labelText.Height / 2));
-        }
     }
 
     private static void DrawArrowHead(DrawingContext context, Point tip, double unitX, double unitY, IBrush? brush)
     {
-        double arrowSize = 10;
-        double arrowWidth = 6;
+        double arrowSize = 11;
+        double arrowWidth = 6.5;
 
         Point basePt = new Point(tip.X - unitX * arrowSize, tip.Y - unitY * arrowSize);
         Point left = new Point(basePt.X - unitY * arrowWidth, basePt.Y + unitX * arrowWidth);
@@ -525,102 +483,46 @@ public class GraphCanvasControl : Control
 
     private void DrawNode(DrawingContext context, NodeViewModel node)
     {
-        double x = node.X - node.Width / 2.0;
-        double y = node.Y - node.Height / 2.0;
-        var nodeRect = new Rect(x, y, node.Width, node.Height);
+        double size = 48.0;
+        double x = node.X - size / 2.0;
+        double y = node.Y - size / 2.0;
+        var nodeRect = new Rect(x, y, size, size);
+        float cornerRadius = 14f;
 
-        bool isComp = node.Type == NodeType.Component;
-        float cornerRadius = isComp ? 8f : 12f;
-
-        // Selection / Highlight / Smell ring
+        // 1. Selection Ring (Prominent White border ring as seen in Image 2)
         if (node.IsSelected)
         {
-            var selectRect = new RoundedRect(new Rect(x - 5, y - 5, node.Width + 10, node.Height + 10), cornerRadius + 4);
-            context.DrawRectangle(null, SelectionPen, selectRect);
+            var selectRect = new RoundedRect(new Rect(x - 4, y - 4, size + 8, size + 8), cornerRadius + 3);
+            context.DrawRectangle(null, SelectedNodeRingPen, selectRect);
         }
-        else if (node.HasSmell)
+        else if (node.IsHovered || node.IsHighlighted)
         {
-            var smellRect = new RoundedRect(new Rect(x - 4, y - 4, node.Width + 8, node.Height + 8), cornerRadius + 3);
-            context.DrawRectangle(null, SmellPen, smellRect);
-        }
-        else if (node.IsHighlighted || node.IsHovered)
-        {
-            var haloRect = new RoundedRect(new Rect(x - 3, y - 3, node.Width + 6, node.Height + 6), cornerRadius + 2);
-            context.DrawRectangle(null, HighlightPen, haloRect);
+            var hoverRect = new RoundedRect(new Rect(x - 3, y - 3, size + 6, size + 6), cornerRadius + 2);
+            context.DrawRectangle(null, HoverNodeRingPen, hoverRect);
         }
 
-        // Node card background
+        // 2. Node Squircle Card Fill
+        IBrush fillBrush = node.Severity switch
+        {
+            NodeSeverity.High => RedNodeBrush,
+            NodeSeverity.Medium => AmberNodeBrush,
+            _ => BlueNodeBrush
+        };
+
         var cardRect = new RoundedRect(nodeRect, cornerRadius);
-        var bgBrush = isComp ? ComponentFill : ClassFill;
-        var borderPen = node.HasSmell ? SmellPen : (isComp ? ComponentPen : ClassPen);
-        context.DrawRectangle(bgBrush, borderPen, cardRect);
+        context.DrawRectangle(fillBrush, null, cardRect);
 
-        // Header accent bar
-        if (isComp)
-        {
-            var barRect = new RoundedRect(new Rect(x + 1, y + 1, node.Width - 2, 6), 6);
-            context.DrawRectangle(ComponentHeader, null, barRect);
-        }
-        else
-        {
-            var barRect = new RoundedRect(new Rect(x + 1, y + 1, node.Width - 2, 5), 4);
-            context.DrawRectangle(ClassHeader, null, barRect);
-        }
-
-        // Type tag badge ("COMP" or "CLASS")
-        string tag = isComp ? "COMP" : "CLASS";
-        var tagColor = isComp ? Color.FromRgb(147, 197, 253) : Color.FromRgb(110, 231, 183);
-        var tagText = new FormattedText(
-            tag,
-            CultureInfo.InvariantCulture,
-            FlowDirection.LeftToRight,
-            new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.Bold),
-            9,
-            new SolidColorBrush(tagColor));
-        context.DrawText(tagText, new Point(x + 10, y + (isComp ? 10 : 8)));
-
-        // Smell alert badge if smell detected by Core
-        if (node.HasSmell)
-        {
-            var alertText = new FormattedText(
-                "SMELL",
-                CultureInfo.InvariantCulture,
-                FlowDirection.LeftToRight,
-                new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.Bold),
-                8,
-                new SolidColorBrush(Color.FromRgb(248, 113, 113)));
-            context.DrawText(alertText, new Point(x + node.Width - alertText.Width - 28, y + (isComp ? 10 : 8)));
-        }
-
-        // Id badge ("#1")
-        var idText = new FormattedText(
-            $"#{node.Id}",
-            CultureInfo.InvariantCulture,
-            FlowDirection.LeftToRight,
-            Typeface.Default,
-            9,
-            new SolidColorBrush(Color.FromRgb(148, 163, 184)));
-        context.DrawText(idText, new Point(x + node.Width - idText.Width - 10, y + (isComp ? 10 : 8)));
-
-        // Node Name text
-        string displayName = TruncateName(node.Name, isComp ? 14 : 12);
+        // 3. Node Name Text (Placed cleanly UNDERNEATH the node in monospace font)
         var nameText = new FormattedText(
-            displayName,
+            node.Name,
             CultureInfo.InvariantCulture,
             FlowDirection.LeftToRight,
-            new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold),
-            12,
+            MonospaceTypeface,
+            12.5,
             Brushes.White);
 
-        double nameX = x + (node.Width - nameText.Width) / 2.0;
-        double nameY = y + (isComp ? 26 : 22);
-        context.DrawText(nameText, new Point(nameX, nameY));
-    }
-
-    private static string TruncateName(string name, int maxLen)
-    {
-        if (string.IsNullOrEmpty(name)) return string.Empty;
-        if (name.Length <= maxLen) return name;
-        return string.Concat(name.AsSpan(0, maxLen - 2), "..");
+        double labelX = node.X - nameText.Width / 2.0;
+        double labelY = node.Y + size / 2.0 + 7.0;
+        context.DrawText(nameText, new Point(labelX, labelY));
     }
 }

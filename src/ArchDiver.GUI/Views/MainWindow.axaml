@@ -1,886 +1,374 @@
-<Window
-    xmlns="https://github.com/avaloniaui"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:vm="using:ArchDiver.GUI.ViewModels"
-    xmlns:controls="using:ArchDiver.GUI.Controls"
-    xmlns:models="using:ArchDiver.Shared.Models"
-    x:Class="ArchDiver.GUI.Views.MainWindow"
-    x:DataType="vm:MainWindowViewModel"
-    Title="ArchDiver - Architecture Graph Explorer (Core Engine Powered)"
-    Width="1260"
-    Height="820"
-    MinWidth="980"
-    MinHeight="600"
-    WindowStartupLocation="CenterScreen"
->
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
-        <!-- Top Navigation & Codebase Analysis Bar -->
-        <Border
-            Grid.Row="0"
-            Background="#1E222D"
-            BorderBrush="#2D3748"
-            BorderThickness="0,0,0,1"
-            Padding="14,10"
-        >
-            <Grid ColumnDefinitions="Auto,*,Auto">
-                <!-- Branding -->
-                <StackPanel
-                    Grid.Column="0"
-                    Orientation="Horizontal"
-                    Spacing="10"
-                    VerticalAlignment="Center"
-                >
-                    <Border
-                        Background="#3B82F6"
-                        CornerRadius="6"
-                        Width="30"
-                        Height="30"
-                    >
-                        <TextBlock
-                            Text="AD"
-                            Foreground="White"
-                            FontWeight="Bold"
-                            FontSize="14"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                        />
-                    </Border>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock
-                            Text="ArchDiver GUI"
-                            FontWeight="Bold"
-                            FontSize="15"
-                            Foreground="#F8FAFC"
-                        />
-                        <TextBlock
-                            Text="Powered by ArchDiver.Core Module"
-                            FontSize="11"
-                            Foreground="#94A3B8"
-                        />
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ArchDiver.GUI.ViewModels"
+        xmlns:controls="using:ArchDiver.GUI.Controls"
+        x:Class="ArchDiver.GUI.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="ArchDiver - Architecture Graph &amp; Smells Explorer"
+        Width="1280" Height="860"
+        MinWidth="960" MinHeight="640"
+        Background="#0E131F"
+        WindowStartupLocation="CenterScreen">
+
+    <Grid>
+        <!-- ============================================== -->
+        <!-- 1. SPLASH SCREEN / WELCOME VIEW (NO MOCKS)     -->
+        <!-- ============================================== -->
+        <Grid IsVisible="{Binding !IsProjectLoaded}" HorizontalAlignment="Center" VerticalAlignment="Center" Width="680" Margin="24">
+            <Border Background="#121826" CornerRadius="18" BorderBrush="#253248" BorderThickness="1" Padding="42,36">
+                <StackPanel Spacing="24">
+                    <!-- Brand Hero Header -->
+                    <StackPanel Spacing="10" HorizontalAlignment="Center">
+                        <Border Width="64" Height="64" CornerRadius="16" Background="#1D2A44" HorizontalAlignment="Center" BorderBrush="#3B82F6" BorderThickness="1">
+                            <TextBlock Text="⬡" FontSize="36" Foreground="#60A5FA" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0" />
+                        </Border>
+                        <TextBlock Text="ArchDiver" FontSize="32" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" />
+                        <TextBlock Text="Architecture Graph &amp; Code Smell Analyzer" FontSize="14" Foreground="#94A3B8" HorizontalAlignment="Center" />
                     </StackPanel>
-                </StackPanel>
 
-                <!-- Center: Codebase Directory Selector & Analysis Trigger -->
-                <StackPanel
-                    Grid.Column="1"
-                    Orientation="Horizontal"
-                    Spacing="8"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
-                    Margin="20,0"
-                >
-                    <TextBlock
-                        Text="Codebase:"
-                        VerticalAlignment="Center"
-                        Foreground="#94A3B8"
-                        FontSize="12"
-                    />
-                    <TextBox
-                        Width="260"
-                        Text="{Binding TargetDirectory, Mode=TwoWay}"
-                        Watermark="Target project path..."
-                        VerticalAlignment="Center"
-                    />
-                    <Button
-                        Content="Browse..."
-                        Click="OnBrowseFolderClicked"
-                        IsEnabled="{Binding !IsAnalyzing}"
-                    />
-                    <Button
-                        Content="Analyze with Core"
-                        Command="{Binding AnalyzeDirectoryCommand}"
-                        Classes="accent"
-                        IsEnabled="{Binding !IsAnalyzing}"
-                    />
+                    <!-- Subtitle / Explanation -->
+                    <TextBlock Text="Open any C#, Java, or Python project directory to analyze AST structures, extract real component metrics, construct dependency graphs, and detect architectural smells."
+                               FontSize="13" Foreground="#94A3B8" TextWrapping="Wrap" TextAlignment="Center" LineHeight="20" />
 
-                    <Rectangle
-                        Width="1"
-                        Height="20"
-                        Fill="#475569"
-                        Margin="6,0"
-                    />
-
-                    <TextBlock
-                        Text="Layout:"
-                        VerticalAlignment="Center"
-                        Foreground="#94A3B8"
-                        FontSize="12"
-                        Margin="0,0,2,0"
-                    />
-                    <Button
-                        Content="Force"
-                        Command="{Binding RunForceDirectedLayoutCommand}"
-                        ToolTip.Tip="Run Force-Directed Layout"
-                    />
-                    <Button
-                        Content="Circle"
-                        Command="{Binding RunCircularLayoutCommand}"
-                        ToolTip.Tip="Arrange in Layered Circle"
-                    />
-                    <Button
-                        Content="Reset View"
-                        Command="{Binding ResetViewCommand}"
-                        ToolTip.Tip="Reset Pan and Zoom"
-                    />
-                </StackPanel>
-
-                <!-- Right: Search Box -->
-                <StackPanel
-                    Grid.Column="2"
-                    Orientation="Horizontal"
-                    Spacing="8"
-                    VerticalAlignment="Center"
-                >
-                    <TextBox
-                        Width="160"
-                        Watermark="Search nodes..."
-                        Text="{Binding SearchText, Mode=TwoWay}"
-                        VerticalAlignment="Center"
-                    />
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <!-- Progress Indicator Bar (visible when analyzing) -->
-        <ProgressBar
-            Grid.Row="1"
-            IsVisible="{Binding IsAnalyzing}"
-            Value="{Binding ProgressValue}"
-            Minimum="0"
-            Maximum="1"
-            Height="3"
-            Foreground="#3B82F6"
-            Background="#1E293B"
-        />
-
-        <!-- Main Workspace (Center Graph View + Right Inspector Sidebar) -->
-        <Grid Grid.Row="2" ColumnDefinitions="*,4,340">
-            <!-- Graph Canvas Area -->
-            <Grid Grid.Column="0">
-                <!-- Custom Interactive Graph Control -->
-                <controls:GraphCanvasControl
-                    x:Name="GraphCanvas"
-                    Nodes="{Binding Nodes}"
-                    Edges="{Binding Edges}"
-                    SelectedNode="{Binding SelectedNode, Mode=TwoWay}"
-                    SelectedEdge="{Binding SelectedEdge, Mode=TwoWay}"
-                    Zoom="{Binding Zoom, Mode=TwoWay}"
-                    PanX="{Binding PanX, Mode=TwoWay}"
-                    PanY="{Binding PanY, Mode=TwoWay}"
-                    ShowGrid="{Binding ShowGrid}"
-                    ShowEdgeLabels="{Binding ShowEdgeLabels}"
-                />
-
-                <!-- Canvas Floating Overlay Controls (Bottom-Left) -->
-                <Border
-                    HorizontalAlignment="Left"
-                    VerticalAlignment="Bottom"
-                    Margin="16"
-                    Background="#E61E293B"
-                    CornerRadius="8"
-                    BorderBrush="#334155"
-                    BorderThickness="1"
-                    Padding="8"
-                >
-                    <StackPanel
-                        Orientation="Horizontal"
-                        Spacing="8"
-                        VerticalAlignment="Center"
-                    >
-                        <Button
-                            Content="-"
-                            Command="{Binding ZoomOutCommand}"
-                            Width="28"
-                            Height="28"
-                            Padding="0"
-                            HorizontalContentAlignment="Center"
-                            VerticalContentAlignment="Center"
-                            ToolTip.Tip="Zoom Out"
-                        />
-                        <TextBlock
-                            Text="{Binding Zoom, StringFormat={}{0:P0}}"
-                            Foreground="#E2E8F0"
-                            VerticalAlignment="Center"
-                            Width="44"
-                            TextAlignment="Center"
-                            FontSize="11"
-                            FontWeight="SemiBold"
-                        />
-                        <Button
-                            Content="+"
-                            Command="{Binding ZoomInCommand}"
-                            Width="28"
-                            Height="28"
-                            Padding="0"
-                            HorizontalContentAlignment="Center"
-                            VerticalContentAlignment="Center"
-                            ToolTip.Tip="Zoom In"
-                        />
-                        <Rectangle
-                            Width="1"
-                            Height="18"
-                            Fill="#475569"
-                            Margin="4,0"
-                        />
-                        <CheckBox
-                            IsChecked="{Binding ShowGrid}"
-                            Content="Grid"
-                            FontSize="11"
-                            Margin="0"
-                        />
-                        <CheckBox
-                            IsChecked="{Binding ShowEdgeLabels}"
-                            Content="Labels"
-                            FontSize="11"
-                            Margin="4,0,0,0"
-                        />
-                    </StackPanel>
-                </Border>
-
-                <!-- Canvas Legend Overlay (Top-Left) -->
-                <Border
-                    HorizontalAlignment="Left"
-                    VerticalAlignment="Top"
-                    Margin="16"
-                    Background="#E61E293B"
-                    CornerRadius="8"
-                    BorderBrush="#334155"
-                    BorderThickness="1"
-                    Padding="10,8"
-                >
-                    <StackPanel Spacing="5">
-                        <TextBlock
-                            Text="GRAPH LEGEND"
-                            FontSize="10"
-                            FontWeight="Bold"
-                            Foreground="#94A3B8"
-                            Margin="0,0,0,2"
-                        />
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Border
-                                Width="12"
-                                Height="12"
-                                Background="#3B82F6"
-                                CornerRadius="3"
-                            />
-                            <TextBlock
-                                Text="Component Node"
-                                FontSize="11"
-                                Foreground="#CBD5E1"
-                            />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Border
-                                Width="12"
-                                Height="12"
-                                Background="#10B981"
-                                CornerRadius="3"
-                            />
-                            <TextBlock
-                                Text="Class Node"
-                                FontSize="11"
-                                Foreground="#CBD5E1"
-                            />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Border
-                                Width="12"
-                                Height="12"
-                                BorderBrush="#EF4444"
-                                BorderThickness="1.5"
-                                CornerRadius="3"
-                                Background="#7F1D1D"
-                            />
-                            <TextBlock
-                                Text="Smell Detected"
-                                FontSize="11"
-                                Foreground="#FCA5A5"
-                            />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Rectangle Width="14" Height="2" Fill="#3B82F6" />
-                            <TextBlock
-                                Text="ComponentContainsClass"
-                                FontSize="10"
-                                Foreground="#94A3B8"
-                            />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Rectangle Width="14" Height="2" Fill="#F59E0B" />
-                            <TextBlock
-                                Text="ComponentContainsComp"
-                                FontSize="10"
-                                Foreground="#94A3B8"
-                            />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Rectangle Width="14" Height="2" Fill="#10B981" />
-                            <TextBlock
-                                Text="ClassImportsClass"
-                                FontSize="10"
-                                Foreground="#94A3B8"
-                            />
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-
-                <!-- Canvas Stats Chips (Top-Right) -->
-                <StackPanel
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Top"
-                    Margin="16"
-                    Orientation="Horizontal"
-                    Spacing="8"
-                >
-                    <Border
-                        Background="#E61E293B"
-                        CornerRadius="12"
-                        BorderBrush="#334155"
-                        BorderThickness="1"
-                        Padding="8,4"
-                    >
-                        <TextBlock Foreground="#E2E8F0" FontSize="11">
-                            <Run Text="Files: " Foreground="#94A3B8" />
-                            <Run
-                                Text="{Binding ScannedFileCount}"
-                                FontWeight="Bold"
-                            />
-                        </TextBlock>
-                    </Border>
-                    <Border
-                        Background="#E61E293B"
-                        CornerRadius="12"
-                        BorderBrush="#334155"
-                        BorderThickness="1"
-                        Padding="8,4"
-                    >
-                        <TextBlock Foreground="#E2E8F0" FontSize="11">
-                            <Run Text="Nodes: " Foreground="#94A3B8" />
-                            <Run Text="{Binding NodeCount}" FontWeight="Bold" />
-                        </TextBlock>
-                    </Border>
-                    <Border
-                        Background="#E61E293B"
-                        CornerRadius="12"
-                        BorderBrush="#334155"
-                        BorderThickness="1"
-                        Padding="8,4"
-                    >
-                        <TextBlock Foreground="#E2E8F0" FontSize="11">
-                            <Run Text="Edges: " Foreground="#94A3B8" />
-                            <Run Text="{Binding EdgeCount}" FontWeight="Bold" />
-                        </TextBlock>
-                    </Border>
-                    <Border
-                        Background="#E61E293B"
-                        CornerRadius="12"
-                        BorderBrush="#7F1D1D"
-                        BorderThickness="1"
-                        Padding="8,4"
-                        IsVisible="{Binding DetectedSmellsCount}"
-                    >
-                        <TextBlock Foreground="#FCA5A5" FontSize="11">
-                            <Run Text="Smells: " Foreground="#F87171" />
-                            <Run
-                                Text="{Binding DetectedSmellsCount}"
-                                FontWeight="Bold"
-                            />
-                        </TextBlock>
-                    </Border>
-                </StackPanel>
-            </Grid>
-
-            <!-- Splitter -->
-            <GridSplitter
-                Grid.Column="1"
-                Width="4"
-                Background="#232733"
-                ResizeDirection="Columns"
-            />
-
-            <!-- Right Sidebar: Inspector & Tooling -->
-            <Border
-                Grid.Column="2"
-                Background="#1A1D24"
-                BorderBrush="#2D3748"
-                BorderThickness="1,0,0,0"
-                Padding="14"
-            >
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Spacing="16">
-                        <!-- Inspector Header -->
-                        <Border
-                            Background="#232733"
-                            CornerRadius="8"
-                            Padding="12,10"
-                        >
-                            <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock
-                                    Grid.Column="0"
-                                    Text="Element Inspector"
-                                    FontWeight="Bold"
-                                    FontSize="13"
-                                    Foreground="#F8FAFC"
-                                    VerticalAlignment="Center"
-                                />
-                                <Button
-                                    Grid.Column="1"
-                                    Content="Clear"
-                                    Command="{Binding ClearSelectionCommand}"
-                                    FontSize="11"
-                                    Padding="8,3"
-                                    VerticalAlignment="Center"
-                                />
+                    <!-- Directory Selection Box -->
+                    <Border Background="#161D2B" CornerRadius="10" BorderBrush="#263145" BorderThickness="1" Padding="16,14">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="Project Directory Path" FontSize="12" FontWeight="SemiBold" Foreground="#CBD5E1" />
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,2,0,0">
+                                <TextBox Grid.Column="0" Text="{Binding TargetDirectory, Mode=TwoWay}"
+                                         Watermark="Enter path or browse folder..."
+                                         Background="#0F1420" Foreground="#FFFFFF" BorderBrush="#2C384E" BorderThickness="1"
+                                         CornerRadius="8" Padding="12,10" FontSize="13" Margin="0,0,10,0" />
+                                <Button Grid.Column="1" Click="OnBrowseFolderClicked"
+                                        Background="#2563EB" Foreground="#FFFFFF" CornerRadius="8" Padding="16,10"
+                                        FontWeight="SemiBold" FontSize="13" Cursor="Hand" ToolTip.Tip="Open Native Folder Picker">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="📁" FontSize="14" />
+                                        <TextBlock Text="Browse Folder..." />
+                                    </StackPanel>
+                                </Button>
                             </Grid>
-                        </Border>
-
-                        <!-- Node Inspector (visible if SelectedNode != null) -->
-                        <StackPanel
-                            Spacing="10"
-                            IsVisible="{Binding SelectedNode, Converter={x:Static ObjectConverters.IsNotNull}}"
-                        >
-                            <Border
-                                Background="#282F3D"
-                                CornerRadius="8"
-                                Padding="12"
-                                BorderBrush="#3B82F6"
-                                BorderThickness="1"
-                            >
-                                <StackPanel Spacing="10">
-                                    <TextBlock
-                                        Text="SELECTED NODE"
-                                        FontSize="10"
-                                        FontWeight="Bold"
-                                        Foreground="#60A5FA"
-                                    />
-
-                                    <!-- Two-Way Data Binding: Name Edit -->
-                                    <StackPanel Spacing="4">
-                                        <TextBlock
-                                            Text="Node Name (Edit to update):"
-                                            FontSize="11"
-                                            Foreground="#94A3B8"
-                                        />
-                                        <TextBox
-                                            Text="{Binding SelectedNode.Name, Mode=TwoWay}"
-                                        />
-                                    </StackPanel>
-
-                                    <!-- Node Type -->
-                                    <StackPanel Spacing="4">
-                                        <TextBlock
-                                            Text="Node Type:"
-                                            FontSize="11"
-                                            Foreground="#94A3B8"
-                                        />
-                                        <ComboBox
-                                            ItemsSource="{Binding AvailableNodeTypes}"
-                                            SelectedItem="{Binding SelectedNode.Type, Mode=TwoWay}"
-                                            HorizontalAlignment="Stretch"
-                                        />
-                                    </StackPanel>
-
-                                    <!-- Smell Status readout from Core ONNX smell detector -->
-                                    <Border
-                                        Background="#1E222D"
-                                        CornerRadius="6"
-                                        Padding="8"
-                                        BorderBrush="#EF4444"
-                                        BorderThickness="{Binding SelectedNode.HasSmell, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                    >
-                                        <Grid ColumnDefinitions="*,*">
-                                            <TextBlock
-                                                Grid.Column="0"
-                                                Text="Smell Analysis:"
-                                                FontSize="11"
-                                                Foreground="#94A3B8"
-                                                VerticalAlignment="Center"
-                                            />
-                                            <TextBlock
-                                                Grid.Column="1"
-                                                Text="{Binding SelectedNode.SmellScoreDisplay}"
-                                                FontSize="11"
-                                                FontWeight="Bold"
-                                                HorizontalAlignment="Right"
-                                                VerticalAlignment="Center"
-                                                Foreground="{Binding SelectedNode.HasSmell, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue='#10B981'}"
-                                            />
-                                        </Grid>
-                                    </Border>
-
-                                    <!-- Node Id & Coordinates -->
-                                    <Grid
-                                        ColumnDefinitions="*,*"
-                                        RowDefinitions="Auto,Auto"
-                                    >
-                                        <TextBlock
-                                            Grid.Row="0"
-                                            Grid.Column="0"
-                                            Text="ID:"
-                                            FontSize="11"
-                                            Foreground="#94A3B8"
-                                        />
-                                        <TextBlock
-                                            Grid.Row="0"
-                                            Grid.Column="1"
-                                            Text="{Binding SelectedNode.Id, StringFormat='#{0}'}"
-                                            FontWeight="SemiBold"
-                                            Foreground="#F8FAFC"
-                                            HorizontalAlignment="Right"
-                                        />
-
-                                        <TextBlock
-                                            Grid.Row="1"
-                                            Grid.Column="0"
-                                            Text="Canvas Position:"
-                                            FontSize="11"
-                                            Foreground="#94A3B8"
-                                            Margin="0,4,0,0"
-                                        />
-                                        <TextBlock
-                                            Grid.Row="1"
-                                            Grid.Column="1"
-                                            Margin="0,4,0,0"
-                                            FontWeight="SemiBold"
-                                            Foreground="#F8FAFC"
-                                            HorizontalAlignment="Right"
-                                        >
-                                            <Run
-                                                Text="{Binding SelectedNode.X, StringFormat='X:{0:F0}'}"
-                                            />
-                                            <Run Text=" " />
-                                            <Run
-                                                Text="{Binding SelectedNode.Y, StringFormat='Y:{0:F0}'}"
-                                            />
-                                        </TextBlock>
-                                    </Grid>
-
-                                    <!-- Degree stats -->
-                                    <Border
-                                        Background="#1E222D"
-                                        CornerRadius="6"
-                                        Padding="8"
-                                    >
-                                        <Grid ColumnDefinitions="*,*">
-                                            <StackPanel
-                                                Grid.Column="0"
-                                                HorizontalAlignment="Center"
-                                            >
-                                                <TextBlock
-                                                    Text="In-Degree"
-                                                    FontSize="10"
-                                                    Foreground="#94A3B8"
-                                                    HorizontalAlignment="Center"
-                                                />
-                                                <TextBlock
-                                                    Text="{Binding SelectedNode.InDegree}"
-                                                    FontSize="15"
-                                                    FontWeight="Bold"
-                                                    Foreground="#10B981"
-                                                    HorizontalAlignment="Center"
-                                                />
-                                            </StackPanel>
-                                            <StackPanel
-                                                Grid.Column="1"
-                                                HorizontalAlignment="Center"
-                                            >
-                                                <TextBlock
-                                                    Text="Out-Degree"
-                                                    FontSize="10"
-                                                    Foreground="#94A3B8"
-                                                    HorizontalAlignment="Center"
-                                                />
-                                                <TextBlock
-                                                    Text="{Binding SelectedNode.OutDegree}"
-                                                    FontSize="15"
-                                                    FontWeight="Bold"
-                                                    Foreground="#3B82F6"
-                                                    HorizontalAlignment="Center"
-                                                />
-                                            </StackPanel>
-                                        </Grid>
-                                    </Border>
-
-                                    <!-- Features vector from Core -->
-                                    <StackPanel Spacing="4">
-                                        <TextBlock
-                                            Text="GNN Features (from Core):"
-                                            FontSize="11"
-                                            Foreground="#94A3B8"
-                                        />
-                                        <TextBox
-                                            Text="{Binding SelectedNode.FeaturesString}"
-                                            IsReadOnly="True"
-                                            FontSize="11"
-                                        />
-                                    </StackPanel>
-
-                                    <!-- Delete Button -->
-                                    <Button
-                                        Content="Delete Node"
-                                        Command="{Binding DeleteSelectedNodeCommand}"
-                                        Background="#991B1B"
-                                        Foreground="White"
-                                        HorizontalAlignment="Stretch"
-                                        HorizontalContentAlignment="Center"
-                                        Margin="0,4,0,0"
-                                    />
-                                </StackPanel>
-                            </Border>
                         </StackPanel>
+                    </Border>
 
-                        <!-- Edge Inspector (visible if SelectedEdge != null) -->
-                        <StackPanel
-                            Spacing="10"
-                            IsVisible="{Binding SelectedEdge, Converter={x:Static ObjectConverters.IsNotNull}}"
-                        >
-                            <Border
-                                Background="#282F3D"
-                                CornerRadius="8"
-                                Padding="12"
-                                BorderBrush="#F59E0B"
-                                BorderThickness="1"
-                            >
-                                <StackPanel Spacing="10">
-                                    <TextBlock
-                                        Text="SELECTED EDGE"
-                                        FontSize="10"
-                                        FontWeight="Bold"
-                                        Foreground="#FBBF24"
-                                    />
+                    <!-- Analyze Action Button & Progress -->
+                    <StackPanel Spacing="12">
+                        <Button Content="Analyze Project" Command="{Binding AnalyzeDirectoryCommand}"
+                                IsEnabled="{Binding !IsAnalyzing}"
+                                Background="#3B82F6" Foreground="#FFFFFF" FontWeight="Bold" FontSize="15"
+                                CornerRadius="10" Padding="0,14" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Cursor="Hand" />
 
-                                    <Grid
-                                        ColumnDefinitions="*,Auto,*"
-                                        VerticalAlignment="Center"
-                                    >
-                                        <TextBlock
-                                            Grid.Column="0"
-                                            Text="{Binding SelectedEdge.Source.Name}"
-                                            FontWeight="SemiBold"
-                                            Foreground="#60A5FA"
-                                            TextWrapping="Wrap"
-                                        />
-                                        <TextBlock
-                                            Grid.Column="1"
-                                            Text=" ➔ "
-                                            Foreground="#94A3B8"
-                                            Margin="4,0"
-                                        />
-                                        <TextBlock
-                                            Grid.Column="2"
-                                            Text="{Binding SelectedEdge.Target.Name}"
-                                            FontWeight="SemiBold"
-                                            Foreground="#34D399"
-                                            TextWrapping="Wrap"
-                                        />
-                                    </Grid>
-
-                                    <StackPanel Spacing="4">
-                                        <TextBlock
-                                            Text="Edge Relationship Type:"
-                                            FontSize="11"
-                                            Foreground="#94A3B8"
-                                        />
-                                        <ComboBox
-                                            ItemsSource="{Binding AvailableEdgeTypes}"
-                                            SelectedItem="{Binding SelectedEdge.Type, Mode=TwoWay}"
-                                            HorizontalAlignment="Stretch"
-                                        />
-                                    </StackPanel>
-
-                                    <Button
-                                        Content="Delete Edge"
-                                        Command="{Binding DeleteSelectedEdgeCommand}"
-                                        Background="#991B1B"
-                                        Foreground="White"
-                                        HorizontalAlignment="Stretch"
-                                        HorizontalContentAlignment="Center"
-                                        Margin="0,4,0,0"
-                                    />
-                                </StackPanel>
-                            </Border>
+                        <!-- Progress Bar during analysis -->
+                        <StackPanel Spacing="8" IsVisible="{Binding IsAnalyzing}">
+                            <ProgressBar Value="{Binding ProgressValue}" Minimum="0" Maximum="1" Height="6" CornerRadius="3" Foreground="#3B82F6" />
+                            <TextBlock Text="{Binding ProgressMessage}" FontSize="12" Foreground="#94A3B8" HorizontalAlignment="Center" />
                         </StackPanel>
-
-                        <!-- Empty selection placeholder -->
-                        <Border
-                            Background="#20242D"
-                            CornerRadius="8"
-                            Padding="14"
-                            IsVisible="{Binding SelectedNode, Converter={x:Static ObjectConverters.IsNull}}"
-                        >
-                            <StackPanel
-                                Spacing="6"
-                                IsVisible="{Binding SelectedEdge, Converter={x:Static ObjectConverters.IsNull}}"
-                            >
-                                <TextBlock
-                                    Text="No Element Selected"
-                                    FontWeight="SemiBold"
-                                    Foreground="#94A3B8"
-                                />
-                                <TextBlock
-                                    Text="Click any node or edge to inspect details, or drag nodes to adjust the graph layout."
-                                    FontSize="11"
-                                    Foreground="#64748B"
-                                    TextWrapping="Wrap"
-                                />
-                            </StackPanel>
-                        </Border>
-
-                        <!-- Add Node Expander -->
-                        <Expander Header="Create Node" IsExpanded="False">
-                            <StackPanel Spacing="8" Margin="0,6,0,0">
-                                <StackPanel Spacing="2">
-                                    <TextBlock
-                                        Text="Name:"
-                                        FontSize="11"
-                                        Foreground="#94A3B8"
-                                    />
-                                    <TextBox
-                                        Text="{Binding NewNodeName, Mode=TwoWay}"
-                                    />
-                                </StackPanel>
-
-                                <StackPanel Spacing="2">
-                                    <TextBlock
-                                        Text="Type:"
-                                        FontSize="11"
-                                        Foreground="#94A3B8"
-                                    />
-                                    <ComboBox
-                                        ItemsSource="{Binding AvailableNodeTypes}"
-                                        SelectedItem="{Binding NewNodeType, Mode=TwoWay}"
-                                        HorizontalAlignment="Stretch"
-                                    />
-                                </StackPanel>
-
-                                <Button
-                                    Content="Add Node"
-                                    Command="{Binding AddNodeCommand}"
-                                    Classes="accent"
-                                    HorizontalAlignment="Stretch"
-                                    HorizontalContentAlignment="Center"
-                                    Margin="0,4,0,0"
-                                />
-                            </StackPanel>
-                        </Expander>
-
-                        <!-- Add Edge Expander -->
-                        <Expander Header="Create Edge" IsExpanded="False">
-                            <StackPanel Spacing="8" Margin="0,6,0,0">
-                                <StackPanel Spacing="2">
-                                    <TextBlock
-                                        Text="Source Node:"
-                                        FontSize="11"
-                                        Foreground="#94A3B8"
-                                    />
-                                    <ComboBox
-                                        ItemsSource="{Binding Nodes}"
-                                        SelectedItem="{Binding NewEdgeSource, Mode=TwoWay}"
-                                        HorizontalAlignment="Stretch"
-                                    >
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate
-                                                x:DataType="vm:NodeViewModel"
-                                            >
-                                                <TextBlock
-                                                    Text="{Binding Name}"
-                                                />
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                </StackPanel>
-
-                                <StackPanel Spacing="2">
-                                    <TextBlock
-                                        Text="Target Node:"
-                                        FontSize="11"
-                                        Foreground="#94A3B8"
-                                    />
-                                    <ComboBox
-                                        ItemsSource="{Binding Nodes}"
-                                        SelectedItem="{Binding NewEdgeTarget, Mode=TwoWay}"
-                                        HorizontalAlignment="Stretch"
-                                    >
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate
-                                                x:DataType="vm:NodeViewModel"
-                                            >
-                                                <TextBlock
-                                                    Text="{Binding Name}"
-                                                />
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                </StackPanel>
-
-                                <StackPanel Spacing="2">
-                                    <TextBlock
-                                        Text="Edge Type:"
-                                        FontSize="11"
-                                        Foreground="#94A3B8"
-                                    />
-                                    <ComboBox
-                                        ItemsSource="{Binding AvailableEdgeTypes}"
-                                        SelectedItem="{Binding NewEdgeType, Mode=TwoWay}"
-                                        HorizontalAlignment="Stretch"
-                                    />
-                                </StackPanel>
-
-                                <Button
-                                    Content="Add Edge"
-                                    Command="{Binding AddEdgeCommand}"
-                                    Classes="accent"
-                                    HorizontalAlignment="Stretch"
-                                    HorizontalContentAlignment="Center"
-                                    Margin="0,4,0,0"
-                                />
-                            </StackPanel>
-                        </Expander>
-
-                        <!-- Edge Visibility Filters -->
-                        <Expander Header="Edge Filters" IsExpanded="False">
-                            <StackPanel Spacing="6" Margin="0,6,0,0">
-                                <CheckBox
-                                    IsChecked="{Binding ShowContainsEdges}"
-                                    Content="Show 'Contains' Edges"
-                                    FontSize="12"
-                                />
-                                <CheckBox
-                                    IsChecked="{Binding ShowImportsEdges}"
-                                    Content="Show 'Imports' Edges"
-                                    FontSize="12"
-                                />
-                            </StackPanel>
-                        </Expander>
                     </StackPanel>
-                </ScrollViewer>
+
+                    <!-- Capabilities Pills / Quick Info -->
+                    <Border Background="#0E131F" CornerRadius="10" BorderBrush="#1F2839" BorderThickness="1" Padding="16,12">
+                        <Grid ColumnDefinitions="*,*,*">
+                            <StackPanel Grid.Column="0" Spacing="4" HorizontalAlignment="Center">
+                                <TextBlock Text="🌲 Tree-Sitter AST" FontSize="12" FontWeight="SemiBold" Foreground="#CBD5E1" HorizontalAlignment="Center" />
+                                <TextBlock Text="Real methods &amp; metrics" FontSize="11" Foreground="#64748B" HorizontalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="4" HorizontalAlignment="Center">
+                                <TextBlock Text="🕸️ Component Graph" FontSize="12" FontWeight="SemiBold" Foreground="#CBD5E1" HorizontalAlignment="Center" />
+                                <TextBlock Text="Dependency layout" FontSize="11" Foreground="#64748B" HorizontalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="4" HorizontalAlignment="Center">
+                                <TextBlock Text="🧠 GNN Inference" FontSize="12" FontWeight="SemiBold" Foreground="#CBD5E1" HorizontalAlignment="Center" />
+                                <TextBlock Text="Smell classification" FontSize="11" Foreground="#64748B" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </StackPanel>
             </Border>
         </Grid>
 
-        <!-- Bottom Status Bar -->
-        <Border
-            Grid.Row="3"
-            Background="#16181F"
-            BorderBrush="#2D3748"
-            BorderThickness="0,1,0,0"
-            Padding="12,6"
-        >
-            <Grid ColumnDefinitions="*,Auto">
-                <TextBlock
-                    Grid.Column="0"
-                    Text="{Binding StatusText}"
-                    Foreground="#94A3B8"
-                    FontSize="12"
-                    VerticalAlignment="Center"
-                />
-                <TextBlock
-                    Grid.Column="1"
-                    Text="ArchDiver.Core • .NET 10"
-                    Foreground="#64748B"
-                    FontSize="11"
-                    VerticalAlignment="Center"
-                />
+        <!-- ============================================== -->
+        <!-- 2. MAIN DASHBOARD VIEW (WHEN PROJECT IS LOADED) -->
+        <!-- ============================================== -->
+        <Grid IsVisible="{Binding IsProjectLoaded}" RowDefinitions="Auto,*" Margin="24,18,24,18">
+
+            <!-- ========================================== -->
+            <!-- TOP SECTION: SUMMARY & KPI CARDS (IMAGE 1) -->
+            <!-- ========================================== -->
+            <StackPanel Grid.Row="0" Spacing="16" IsVisible="{Binding IsSummaryVisible}" Margin="0,0,0,16">
+                <!-- Header Row: Title, Subtitle, and Project Directory / Folder Picker -->
+                <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                    <StackPanel Grid.Column="0" Spacing="3">
+                        <TextBlock Text="Summary" FontSize="28" FontWeight="Bold" Foreground="#FFFFFF" />
+                        <TextBlock Text="Understand your project at a glance" FontSize="13" Foreground="#94A3B8" />
+                    </StackPanel>
+
+                    <!-- Top Right: Folder Picker & Actions -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <Border Background="#161D2A" CornerRadius="8" BorderBrush="#2D3748" BorderThickness="1" Padding="8,4">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding TargetDirectory}" MaxWidth="260" TextTrimming="CharacterEllipsis"
+                                           Foreground="#CBD5E1" FontSize="12" VerticalAlignment="Center" ToolTip.Tip="{Binding TargetDirectory}" />
+                                <Button Click="OnBrowseFolderClicked" Padding="6,4" Background="#243046" CornerRadius="6"
+                                        ToolTip.Tip="Browse Project Folder">
+                                    <TextBlock Text="📁" FontSize="13" />
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                        <Button Content="Close Project" Command="{Binding CloseProjectCommand}"
+                                Background="#1A2234" Foreground="#94A3B8" BorderBrush="#28354D" BorderThickness="1"
+                                CornerRadius="8" Padding="12,8" FontSize="12" ToolTip.Tip="Close current project and return to splash screen" />
+                        <Button Content="Re-Analyze" Command="{Binding AnalyzeDirectoryCommand}"
+                                Classes="accent" Background="#2563EB" Foreground="White" FontWeight="SemiBold"
+                                CornerRadius="8" Padding="14,8" IsEnabled="{Binding !IsAnalyzing}" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- 4 Summary KPI Cards from Image 1 -->
+                <Grid ColumnDefinitions="*,14,*,14,*,14,*">
+                    <!-- 1. Total Smells -->
+                    <Border Grid.Column="0" Background="#151B26" CornerRadius="12" BorderBrush="#2E384D" BorderThickness="1" Padding="18,14">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Total Smells" FontSize="12" Foreground="#94A3B8" FontWeight="Medium" />
+                            <TextBlock Text="{Binding TotalSmellsCount}" FontSize="32" FontWeight="Bold" Foreground="#FFFFFF" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 2. High Severity (Red Alert) -->
+                    <Border Grid.Column="2" Background="#22151B" CornerRadius="12" BorderBrush="#EF4444" BorderThickness="1" Padding="18,14">
+                        <Grid RowDefinitions="Auto,Auto">
+                            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Text="High Severity" FontSize="12" Foreground="#FCA5A5" FontWeight="Medium" VerticalAlignment="Center" />
+                                <Border Grid.Column="1" Width="26" Height="26" CornerRadius="13" Background="#3D1822">
+                                    <TextBlock Text="⚠️" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                            </Grid>
+                            <TextBlock Grid.Row="1" Text="{Binding HighSeverityCount}" FontSize="32" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,6,0,0" />
+                        </Grid>
+                    </Border>
+
+                    <!-- 3. Medium Severity (Amber Alert) -->
+                    <Border Grid.Column="4" Background="#231E15" CornerRadius="12" BorderBrush="#F59E0B" BorderThickness="1" Padding="18,14">
+                        <Grid RowDefinitions="Auto,Auto">
+                            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Text="Medium Severity" FontSize="12" Foreground="#FDE68A" FontWeight="Medium" VerticalAlignment="Center" />
+                                <Border Grid.Column="1" Width="26" Height="26" CornerRadius="13" Background="#422915">
+                                    <TextBlock Text="❗" FontSize="13" FontWeight="Bold" Foreground="#F59E0B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                            </Grid>
+                            <TextBlock Grid.Row="1" Text="{Binding MediumSeverityCount}" FontSize="32" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,6,0,0" />
+                        </Grid>
+                    </Border>
+
+                    <!-- 4. Low Severity (Purple Alert) -->
+                    <Border Grid.Column="6" Background="#20172B" CornerRadius="12" BorderBrush="#8B5CF6" BorderThickness="1" Padding="18,14">
+                        <Grid RowDefinitions="Auto,Auto">
+                            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Text="Low Severity" FontSize="12" Foreground="#DDD6FE" FontWeight="Medium" VerticalAlignment="Center" />
+                                <Border Grid.Column="1" Width="26" Height="26" CornerRadius="13" Background="#331E48">
+                                    <TextBlock Text="ℹ️" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                            </Grid>
+                            <TextBlock Grid.Row="1" Text="{Binding LowSeverityCount}" FontSize="32" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,6,0,0" />
+                        </Grid>
+                    </Border>
+                </Grid>
+            </StackPanel>
+
+            <!-- ============================================== -->
+            <!-- BOTTOM SECTION: DEPENDENCY GRAPH & INSPECTOR   -->
+            <!-- ============================================== -->
+            <Grid Grid.Row="1" RowDefinitions="Auto,*">
+                <!-- Section Header Bar: "Dependency Graph" & Canvas Controls -->
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                        <TextBlock Text="Dependency Graph" FontSize="22" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center" />
+                        <ProgressBar IsVisible="{Binding IsAnalyzing}" Value="{Binding ProgressValue}" Minimum="0" Maximum="1" Width="140" Height="4" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <!-- Canvas Layout Controls -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button Content="Force" Command="{Binding RunForceDirectedLayoutCommand}"
+                                Background="#182030" Foreground="#CBD5E1" CornerRadius="6" Padding="10,5" FontSize="12"
+                                ToolTip.Tip="Run Force-Directed Simulation" />
+                        <Button Content="Circle" Command="{Binding RunCircularLayoutCommand}"
+                                Background="#182030" Foreground="#CBD5E1" CornerRadius="6" Padding="10,5" FontSize="12"
+                                ToolTip.Tip="Arrange in Layered Circle" />
+                        <Button Content="Reset View" Command="{Binding ResetViewCommand}"
+                                Background="#182030" Foreground="#CBD5E1" CornerRadius="6" Padding="10,5" FontSize="12"
+                                ToolTip.Tip="Reset Pan and Zoom" />
+                        <Button Content="Toggle Summary" Command="{Binding ToggleSummaryCommand}"
+                                Background="#182030" Foreground="#94A3B8" CornerRadius="6" Padding="10,5" FontSize="12"
+                                ToolTip.Tip="Collapse/Expand Summary Cards" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Main Canvas Container Card (Rounded dark card) -->
+                <Border Grid.Row="1" Background="#111624" CornerRadius="16" BorderBrush="#202A3C" BorderThickness="1" ClipToBounds="True">
+                    <Grid ColumnDefinitions="*,Auto">
+
+                        <!-- Left Canvas Area (Image 2 Dot Grid Background) -->
+                        <Grid Grid.Column="0">
+                            <!-- Custom Graph Canvas Control with smooth Pan & Zoom -->
+                            <controls:GraphCanvasControl
+                                Nodes="{Binding Nodes}"
+                                Edges="{Binding Edges}"
+                                SelectedNode="{Binding SelectedNode, Mode=TwoWay}"
+                                SelectedEdge="{Binding SelectedEdge, Mode=TwoWay}"
+                                Zoom="{Binding Zoom, Mode=TwoWay}"
+                                PanX="{Binding PanX, Mode=TwoWay}"
+                                PanY="{Binding PanY, Mode=TwoWay}" />
+
+                            <!-- Bottom-Left Floating Zoom Controls (From Image 2 Mockup) -->
+                            <Border HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                    Margin="18" Background="#182030" CornerRadius="8"
+                                    BorderBrush="#2A374E" BorderThickness="1" Padding="4">
+                                <StackPanel Orientation="Vertical" Spacing="2">
+                                    <Button Command="{Binding ZoomInCommand}" Background="Transparent" Padding="8,6" CornerRadius="6" ToolTip.Tip="Zoom In">
+                                        <TextBlock Text="🔍+" FontSize="12" Foreground="#CBD5E1" />
+                                    </Button>
+                                    <Button Command="{Binding ZoomOutCommand}" Background="Transparent" Padding="8,6" CornerRadius="6" ToolTip.Tip="Zoom Out">
+                                        <TextBlock Text="🔍-" FontSize="12" Foreground="#CBD5E1" />
+                                    </Button>
+                                    <Button Command="{Binding ResetViewCommand}" Background="Transparent" Padding="8,6" CornerRadius="6" ToolTip.Tip="Reset View">
+                                        <TextBlock Text="🔍" FontSize="12" Foreground="#CBD5E1" />
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Bottom Center Status / Graph stats -->
+                            <Border HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                                    Margin="0,0,0,16" Background="#161E2E" CornerRadius="8"
+                                    BorderBrush="#253248" BorderThickness="1" Padding="12,6" Opacity="0.85">
+                                <TextBlock Text="{Binding StatusText}" FontSize="12" Foreground="#94A3B8" />
+                            </Border>
+                        </Grid>
+
+                        <!-- Right Detail Inspector Panel (Image 2 Mockup) -->
+                        <Border Grid.Column="1" Width="330" Background="#121826"
+                                BorderBrush="#202A3C" BorderThickness="1,0,0,0"
+                                IsVisible="{Binding HasSelectedNode}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Margin="18,18,18,18" Spacing="16">
+                                    <!-- Node Name Header (e.g., MainAppRuntime) -->
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="{Binding SelectedNode.Name}" FontSize="20" FontWeight="Bold" Foreground="#FFFFFF"
+                                                   FontFamily="JetBrains Mono, Consolas, Courier New, monospace" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding SelectedNode.Type}" FontSize="11" Foreground="#64748B" FontWeight="Medium" />
+                                    </StackPanel>
+
+                                    <!-- 1. Detected Smells Card (Image 2: Red Alert Card with warning icon) -->
+                                    <Border Background="#20151C" CornerRadius="10" BorderBrush="#EF4444" BorderThickness="1" Padding="14,12"
+                                            IsVisible="{Binding SelectedNode.HasSmell}">
+                                        <StackPanel Spacing="6">
+                                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                <TextBlock Text="⚠" FontSize="14" Foreground="#EF4444" VerticalAlignment="Center" />
+                                                <TextBlock Text="Detected Smells" FontSize="13" FontWeight="Bold" Foreground="#FCA5A5" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding SelectedNode.SmellName}" FontSize="15" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                                            <TextBlock Text="{Binding SelectedNode.SmellScore, StringFormat='Confidence: {0:P0}'}" FontSize="11" Foreground="#94A3B8" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- 2. Overall Metrics Card (Image 2 Mockup) -->
+                                    <StackPanel Spacing="8">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <TextBlock Text="📐" FontSize="13" Foreground="#94A3B8" />
+                                            <TextBlock Text="Overall Metrics" FontSize="12" FontWeight="SemiBold" Foreground="#94A3B8" />
+                                        </StackPanel>
+
+                                        <StackPanel Spacing="10" Background="#161D2B" Margin="0,2,0,0">
+                                            <!-- Efferent -->
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="Efferent (Dependencies)" FontSize="11" Foreground="#94A3B8" />
+                                                <TextBlock Text="{Binding SelectedNode.EfferentCount}" FontSize="18" FontWeight="Bold" Foreground="#FFFFFF" />
+                                            </StackPanel>
+
+                                            <!-- Unique Identifiers -->
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="Unique Identifiers" FontSize="11" Foreground="#94A3B8" />
+                                                <TextBlock Text="{Binding SelectedNode.UniqueIdentifiersCount}" FontSize="18" FontWeight="Bold" Foreground="#FFFFFF" />
+                                            </StackPanel>
+
+                                            <!-- Average Cyclomatic Complexity -->
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="Average Cyclomatic Complexity" FontSize="11" Foreground="#94A3B8" />
+                                                <TextBlock Text="{Binding SelectedNode.AverageCyclomaticComplexity}" FontSize="18" FontWeight="Bold" Foreground="#FFFFFF" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <!-- 3. Methods Metrics Section (Real Data Accordion) -->
+                                    <StackPanel Spacing="10">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <TextBlock Text="ƒ" FontSize="14" FontWeight="Bold" Foreground="#60A5FA" />
+                                            <TextBlock Text="{Binding SelectedNode.Methods.Count, StringFormat='Methods Metrics ({0})'}"
+                                                       FontSize="12" FontWeight="SemiBold" Foreground="#94A3B8" />
+                                        </StackPanel>
+
+                                        <!-- When no methods are detected in this component -->
+                                        <Border IsVisible="{Binding !SelectedNode.HasMethods}" Background="#161D2B" CornerRadius="8" BorderBrush="#263145" BorderThickness="1" Padding="14,14">
+                                            <TextBlock Text="No method definitions detected in this component" FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" FontStyle="Italic" TextWrapping="Wrap" />
+                                        </Border>
+
+                                        <!-- List of Real Method Accordions -->
+                                        <ItemsControl ItemsSource="{Binding SelectedNode.Methods}" IsVisible="{Binding SelectedNode.HasMethods}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:MethodMetricItem">
+                                                    <Border Background="#161D2B" CornerRadius="8" BorderBrush="#263145" BorderThickness="1" Margin="0,0,0,8" Padding="14,12">
+                                                        <StackPanel Spacing="10">
+                                                            <!-- Clickable Header Row -->
+                                                            <Button Command="{Binding ToggleCommand}"
+                                                                    Background="Transparent" BorderThickness="0" Padding="0"
+                                                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                                    Cursor="Hand">
+                                                                <Grid ColumnDefinitions="*,Auto">
+                                                                    <TextBlock Grid.Column="0" Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" Foreground="#FFFFFF"
+                                                                               FontFamily="JetBrains Mono, Consolas, Courier New, monospace" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                                    <TextBlock Grid.Column="1" Text="{Binding ChevronIcon}" FontSize="15" Foreground="#94A3B8" VerticalAlignment="Center" />
+                                                                </Grid>
+                                                            </Button>
+
+                                                            <!-- Expanded Content Panel -->
+                                                            <StackPanel Spacing="12" IsVisible="{Binding IsExpanded}">
+                                                                <!-- Access Level Pill -->
+                                                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                                    <TextBlock Text="Access Level:" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center" />
+                                                                    <Border Background="#2B364A" CornerRadius="6" Padding="8,2">
+                                                                        <TextBlock Text="{Binding AccessLevel}" FontSize="11" Foreground="#CBD5E1" FontWeight="Medium" />
+                                                                    </Border>
+                                                                </StackPanel>
+
+                                                                <!-- Line of code -->
+                                                                <StackPanel Spacing="2">
+                                                                    <TextBlock Text="&lt; &gt; Line of code" FontSize="11" Foreground="#94A3B8" />
+                                                                    <TextBlock Text="{Binding LinesOfCode}" FontSize="18" FontWeight="Bold" Foreground="#FFFFFF" />
+                                                                </StackPanel>
+
+                                                                <!-- Cyclomatic Complexity -->
+                                                                <StackPanel Spacing="2">
+                                                                    <TextBlock Text="&lt; &gt; Cyclomatic Complexity" FontSize="11" Foreground="#94A3B8" />
+                                                                    <TextBlock Text="{Binding CyclomaticComplexity}" FontSize="18" FontWeight="Bold" Foreground="#FFFFFF" />
+                                                                </StackPanel>
+
+                                                                <!-- Unique Local Identifiers -->
+                                                                <StackPanel Spacing="2">
+                                                                    <TextBlock Text="&lt; &gt; Unique Local Identifiers" FontSize="11" Foreground="#94A3B8" />
+                                                                    <TextBlock Text="{Binding UniqueLocalIdentifiers}" FontSize="18" FontWeight="Bold" Foreground="#FFFFFF" />
+                                                                </StackPanel>
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+                </Border>
             </Grid>
-        </Border>
+        </Grid>
     </Grid>
 </Window>

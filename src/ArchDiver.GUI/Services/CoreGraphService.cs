@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using ArchDiver.Core.Infrastructure;
 using ArchDiver.Core.Models;
 using ArchDiver.Core.Pipeline;
@@ -16,7 +17,8 @@ public record CoreAnalysisOutput(
     Dictionary<int, float> SmellPredictions,
     int ScannedFiles,
     string TargetDirectory,
-    string ArtifactsDirectory
+    string ArtifactsDirectory,
+    Dictionary<string, List<MethodResult>> ComponentMethodsByName
 );
 
 public interface ICoreGraphService
@@ -54,6 +56,8 @@ public class CoreGraphService : ICoreGraphService
         Directory.CreateDirectory(tempOutDir);
 
         int scannedFiles = 0;
+        var componentMethodsByName = new Dictionary<string, List<MethodResult>>(StringComparer.OrdinalIgnoreCase);
+
         try
         {
             var explorerLogger = _loggerFactory.CreateLogger<DirectoryExplorer>();
@@ -72,6 +76,21 @@ public class CoreGraphService : ICoreGraphService
 
                     string fileOutputDir = Path.Combine(tempOutDir, directoryName ?? "");
                     exporter.Export(result, fileOutputDir, fileNameWithoutExtension);
+
+                    string compKey = string.IsNullOrEmpty(directoryName)
+                        ? Path.GetFileName(fullPath)
+                        : Path.GetFileName(directoryName);
+
+                    if (!componentMethodsByName.TryGetValue(compKey, out var methodList))
+                    {
+                        methodList = new List<MethodResult>();
+                        componentMethodsByName[compKey] = methodList;
+                    }
+
+                    foreach (var comp in result.Components)
+                    {
+                        methodList.AddRange(comp.Methods);
+                    }
                 });
 
             progress?.Invoke("Exploring codebase files...", 0.1);
@@ -99,7 +118,7 @@ public class CoreGraphService : ICoreGraphService
             }
 
             progress?.Invoke("Complete", 1.0);
-            return new CoreAnalysisOutput(graph, predictions, scannedFiles, fullPath, tempOutDir);
+            return new CoreAnalysisOutput(graph, predictions, scannedFiles, fullPath, tempOutDir, componentMethodsByName);
         }
         catch
         {
@@ -118,26 +137,14 @@ public class CoreGraphService : ICoreGraphService
             throw new DirectoryNotFoundException($"Artifacts directory not found: {artifactsDirectory}");
         }
 
-        string fullPath = Path.GetFullPath(artifactsDirectory);
         var analysisEngine = Bootstrapper.Initialize(_loggerFactory);
         var pipelineLogger = _loggerFactory.CreateLogger<PipelineControlUnit>();
         var pipeline = new PipelineControlUnit(analysisEngine, pipelineLogger);
 
-        int scannedFiles = Directory.GetFiles(fullPath, "*.toml", SearchOption.AllDirectories).Length;
-        var graph = pipeline.BuildAndStoreGraph(fullPath);
+        var graph = pipeline.BuildAndStoreGraph(artifactsDirectory);
+        var predictions = pipeline.AnalyzeSmells();
+        int scannedFiles = Directory.GetFiles(artifactsDirectory, "*.toml", SearchOption.AllDirectories).Length;
 
-        Dictionary<int, float> predictions = new();
-        try
-        {
-            if (graph.Nodes.Count > 0)
-            {
-                predictions = pipeline.AnalyzeSmells();
-            }
-        }
-        catch
-        {
-        }
-
-        return new CoreAnalysisOutput(graph, predictions, scannedFiles, fullPath, fullPath);
+        return new CoreAnalysisOutput(graph, predictions, scannedFiles, artifactsDirectory, artifactsDirectory, new Dictionary<string, List<MethodResult>>());
     }
 }

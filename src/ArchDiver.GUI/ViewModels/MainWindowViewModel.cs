@@ -29,16 +29,13 @@ public partial class MainWindowViewModel : ViewModelBase
     private double _zoom = 1.0;
 
     [ObservableProperty]
-    private double _panX = 150.0;
+    private double _panX = 140.0;
 
     [ObservableProperty]
-    private double _panY = 100.0;
+    private double _panY = 60.0;
 
     [ObservableProperty]
     private bool _showGrid = true;
-
-    [ObservableProperty]
-    private bool _showEdgeLabels = true;
 
     [ObservableProperty]
     private string _searchText = string.Empty;
@@ -46,11 +43,48 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     private string _statusText = "Ready";
 
+    // Summary statistics
+    [ObservableProperty]
+    private int _totalSmellsCount = 3;
+
+    [ObservableProperty]
+    private int _highSeverityCount = 1;
+
+    [ObservableProperty]
+    private int _mediumSeverityCount = 1;
+
+    [ObservableProperty]
+    private int _lowSeverityCount = 1;
+
+    [ObservableProperty]
+    private bool _isProjectLoaded = false;
+
+    [ObservableProperty]
+    private bool _isSummaryVisible = true;
+
+    // Edge filtering
     [ObservableProperty]
     private bool _showContainsEdges = true;
 
     [ObservableProperty]
     private bool _showImportsEdges = true;
+
+    // Quick Add Node inputs
+    [ObservableProperty]
+    private string _newNodeName = string.Empty;
+
+    [ObservableProperty]
+    private NodeType _newNodeType = NodeType.Component;
+
+    // Quick Add Edge inputs
+    [ObservableProperty]
+    private NodeViewModel? _newEdgeSource;
+
+    [ObservableProperty]
+    private NodeViewModel? _newEdgeTarget;
+
+    [ObservableProperty]
+    private EdgeType _newEdgeType = EdgeType.ClassImportsClass;
 
     // Core Pipeline properties
     [ObservableProperty]
@@ -68,60 +102,94 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     private int _scannedFileCount;
 
-    [ObservableProperty]
-    private int _detectedSmellsCount;
-
-    // Quick Add Node inputs
-    [ObservableProperty]
-    private string _newNodeName = string.Empty;
-
-    [ObservableProperty]
-    private NodeType _newNodeType = NodeType.Class;
-
-    // Quick Add Edge inputs
-    [ObservableProperty]
-    private NodeViewModel? _newEdgeSource;
-
-    [ObservableProperty]
-    private NodeViewModel? _newEdgeTarget;
-
-    [ObservableProperty]
-    private EdgeType _newEdgeType = EdgeType.ClassImportsClass;
-
-    public IReadOnlyList<NodeType> AvailableNodeTypes { get; } = Enum.GetValues<NodeType>();
-    public IReadOnlyList<EdgeType> AvailableEdgeTypes { get; } = Enum.GetValues<EdgeType>();
-
     public int NodeCount => Nodes.Count;
     public int EdgeCount => Edges.Count;
+    public bool HasSelectedNode => SelectedNode != null;
 
     public MainWindowViewModel(ICoreGraphService? coreGraphService = null)
     {
         _coreGraphService = coreGraphService ?? new CoreGraphService();
 
-        // Default target directory: try src/ if in repo root, else current directory
         string curDir = Directory.GetCurrentDirectory();
-        string srcDir = Path.Combine(curDir, "src");
-        TargetDirectory = Directory.Exists(srcDir) ? srcDir : curDir;
+        TargetDirectory = curDir;
 
-        // Auto-run analysis with Core on startup if valid directory exists
-        if (Directory.Exists(TargetDirectory))
-        {
-            _ = AnalyzeDirectoryAsync();
-        }
+        // Start on splash screen without loading mock data
+        IsProjectLoaded = false;
+        StatusText = "Welcome to ArchDiver. Open a project directory to begin analysis.";
+    }
+
+    /// <summary>
+    /// Loads the exact sample architecture graph featured in the design mockup.
+    /// </summary>
+    public void LoadMockupSampleGraph()
+    {
+        Nodes.Clear();
+        Edges.Clear();
+
+        var main = new NodeViewModel(new Node { Id = 1, Name = "MainAppRuntime", Type = NodeType.Component }, 440, 290, 0.85f);
+        main.Severity = NodeSeverity.High;
+        main.SmellName = "God Component";
+        main.AverageCyclomaticComplexity = 142;
+        main.UniqueIdentifiersCount = 5;
+
+        var add = new NodeViewModel(new Node { Id = 2, Name = "AddStrategy", Type = NodeType.Component }, 530, 160, 0.05f);
+        add.Severity = NodeSeverity.Low;
+
+        var exp = new NodeViewModel(new Node { Id = 3, Name = "ExponentStrategy", Type = NodeType.Component }, 360, 390, 0.10f);
+        exp.Severity = NodeSeverity.Low;
+
+        var math = new NodeViewModel(new Node { Id = 4, Name = "math", Type = NodeType.Component }, 280, 280, 0.00f);
+        math.Severity = NodeSeverity.Low;
+
+        var minus = new NodeViewModel(new Node { Id = 5, Name = "MinusStrategy", Type = NodeType.Component }, 530, 390, 0.45f);
+        minus.Severity = NodeSeverity.Medium;
+        minus.SmellName = "Cyclic Dependency";
+
+        var foo = new NodeViewModel(new Node { Id = 6, Name = "Foo", Type = NodeType.Component }, 620, 290, 0.50f);
+        foo.Severity = NodeSeverity.Medium;
+        foo.SmellName = "Cyclic Dependency";
+
+        var bar = new NodeViewModel(new Node { Id = 7, Name = "Bar", Type = NodeType.Component }, 670, 420, 0.48f);
+        bar.Severity = NodeSeverity.Medium;
+        bar.SmellName = "Cyclic Dependency";
+
+        Nodes.Add(main);
+        Nodes.Add(add);
+        Nodes.Add(exp);
+        Nodes.Add(math);
+        Nodes.Add(minus);
+        Nodes.Add(foo);
+        Nodes.Add(bar);
+
+        // Edges between components
+        Edges.Add(new EdgeViewModel(new Edge { SourceId = 1, TargetId = 2, Type = EdgeType.ComponentContainsComponent }, main, add));
+        Edges.Add(new EdgeViewModel(new Edge { SourceId = 1, TargetId = 3, Type = EdgeType.ComponentContainsComponent }, main, exp));
+        Edges.Add(new EdgeViewModel(new Edge { SourceId = 1, TargetId = 5, Type = EdgeType.ComponentContainsComponent }, main, minus));
+        Edges.Add(new EdgeViewModel(new Edge { SourceId = 3, TargetId = 4, Type = EdgeType.ComponentContainsComponent }, exp, math));
+        Edges.Add(new EdgeViewModel(new Edge { SourceId = 5, TargetId = 7, Type = EdgeType.ComponentContainsComponent }, minus, bar));
+        Edges.Add(new EdgeViewModel(new Edge { SourceId = 7, TargetId = 6, Type = EdgeType.ComponentContainsComponent }, bar, foo));
+        Edges.Add(new EdgeViewModel(new Edge { SourceId = 6, TargetId = 5, Type = EdgeType.ComponentContainsComponent }, foo, minus));
+
+        RecalculateDegrees();
+        UpdateSeverityCounts();
+
+        // Select MainAppRuntime by default to showcase the rich inspector from the mockup
+        SelectedNode = main;
     }
 
     partial void OnSelectedNodeChanged(NodeViewModel? value)
     {
+        OnPropertyChanged(nameof(HasSelectedNode));
         if (value != null)
         {
             SelectedEdge = null;
             UpdateHighlights(value);
-            StatusText = $"Selected Node: #{value.Id} {value.Name} ({value.TypeDisplayName})";
+            StatusText = $"Selected Node: {value.Name} • {value.Severity} Severity ({value.SmellName})";
         }
         else if (SelectedEdge == null)
         {
             ClearHighlights();
-            StatusText = $"Graph loaded with {NodeCount} nodes and {EdgeCount} edges.";
+            StatusText = "Ready";
         }
     }
 
@@ -133,12 +201,7 @@ public partial class MainWindowViewModel : ViewModelBase
             ClearHighlights();
             value.Source.IsHighlighted = true;
             value.Target.IsHighlighted = true;
-            StatusText = $"Selected Edge: {value.Source.Name} ➔ {value.Target.Name} ({value.Type})";
-        }
-        else if (SelectedNode == null)
-        {
-            ClearHighlights();
-            StatusText = $"Graph loaded with {NodeCount} nodes and {EdgeCount} edges.";
+            StatusText = $"Selected Edge: {value.Source.Name} ➔ {value.Target.Name}";
         }
     }
 
@@ -255,15 +318,17 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         _currentGraph = output.Graph;
         ScannedFileCount = output.ScannedFiles;
-        DetectedSmellsCount = output.SmellPredictions.Values.Count(v => v >= 0.75f);
-
-        LoadGraph(output.Graph, output.SmellPredictions);
+        LoadGraph(output.Graph, output.SmellPredictions, output.ComponentMethodsByName);
+        IsProjectLoaded = true;
     }
 
     /// <summary>
     /// Loads a generic ArchDiver Graph into ViewModels, computes node degrees, and applies layout.
     /// </summary>
-    public void LoadGraph(Graph graph, Dictionary<int, float>? smellPredictions = null)
+    public void LoadGraph(
+        Graph graph,
+        Dictionary<int, float>? smellPredictions = null,
+        Dictionary<string, List<ArchDiver.Core.Models.MethodResult>>? componentMethods = null)
     {
         Nodes.Clear();
         Edges.Clear();
@@ -272,7 +337,20 @@ public partial class MainWindowViewModel : ViewModelBase
 
         var nodeMap = new Dictionary<int, NodeViewModel>();
 
-        foreach (var node in graph.Nodes)
+        // Only include Component nodes in the graph (ignore Class and methods)
+        var compNodes = graph.Nodes.Where(n => n.Type == NodeType.Component).ToList();
+
+        // Map classes to their containing components to lift class dependencies to components
+        var classToCompMap = new Dictionary<int, int>();
+        foreach (var edge in graph.Edges)
+        {
+            if (edge.Type == EdgeType.ComponentContainsClass)
+                classToCompMap[edge.TargetId] = edge.SourceId;
+            else if (edge.Type == EdgeType.ClassContainedByComponent)
+                classToCompMap[edge.SourceId] = edge.TargetId;
+        }
+
+        foreach (var node in compNodes)
         {
             float smell = 0f;
             if (smellPredictions != null && smellPredictions.TryGetValue(node.Id, out float score))
@@ -281,28 +359,79 @@ public partial class MainWindowViewModel : ViewModelBase
             }
 
             var vm = new NodeViewModel(node, 0, 0, smell);
+
+            // Populate real methods if available for this component
+            if (componentMethods != null && componentMethods.TryGetValue(node.Name, out var methodsList) && methodsList.Count > 0)
+            {
+                var methodItems = methodsList.Select(m => new MethodMetricItem(
+                    m.Name,
+                    m.AccessLevel,
+                    m.LinesOfCode,
+                    m.CyclomaticComplexity,
+                    m.UniqueLocalIdentifiers > 0 ? m.UniqueLocalIdentifiers : Math.Max(1, m.Params.Count),
+                    isExpanded: false
+                )).ToList();
+
+                vm.SetRealMethods(methodItems);
+            }
+
             nodeMap[node.Id] = vm;
             Nodes.Add(vm);
         }
 
+        var addedEdgePairs = new HashSet<(int, int)>();
         foreach (var edge in graph.Edges)
         {
-            if (nodeMap.TryGetValue(edge.SourceId, out var src) &&
-                nodeMap.TryGetValue(edge.TargetId, out var tgt))
+            int srcId = edge.SourceId;
+            int tgtId = edge.TargetId;
+
+            if (!nodeMap.ContainsKey(srcId) && classToCompMap.TryGetValue(srcId, out int compSrc))
+                srcId = compSrc;
+            if (!nodeMap.ContainsKey(tgtId) && classToCompMap.TryGetValue(tgtId, out int compTgt))
+                tgtId = compTgt;
+
+            if (srcId != tgtId && nodeMap.TryGetValue(srcId, out var src) && nodeMap.TryGetValue(tgtId, out var tgt))
             {
-                var edgeVm = new EdgeViewModel(edge, src, tgt);
-                Edges.Add(edgeVm);
+                if (addedEdgePairs.Add((srcId, tgtId)))
+                {
+                    var edgeVm = new EdgeViewModel(new Edge
+                    {
+                        SourceId = srcId,
+                        TargetId = tgtId,
+                        Type = EdgeType.ComponentContainsComponent
+                    }, src, tgt);
+                    Edges.Add(edgeVm);
+                }
             }
         }
 
         RecalculateDegrees();
+        UpdateSeverityCounts();
         UpdateEdgeVisibility();
 
-        // Automatically position nodes using Force-Directed layout
-        GraphLayoutEngine.ApplyForceDirectedLayout(Nodes, Edges, 450, 300, 60);
+        // Position nodes using Force-Directed layout
+        GraphLayoutEngine.ApplyForceDirectedLayout(Nodes, Edges, 480, 320, 60);
+
+        if (Nodes.Count > 0)
+        {
+            // Pick highest severity node to select
+            SelectedNode = Nodes.OrderByDescending(n => n.SmellScore).FirstOrDefault();
+            IsProjectLoaded = true;
+        }
 
         OnPropertyChanged(nameof(NodeCount));
         OnPropertyChanged(nameof(EdgeCount));
+    }
+
+    [RelayCommand]
+    public void CloseProject()
+    {
+        Nodes.Clear();
+        Edges.Clear();
+        SelectedNode = null;
+        SelectedEdge = null;
+        IsProjectLoaded = false;
+        StatusText = "Ready to open a project";
     }
 
     public void RecalculateDegrees()
@@ -320,17 +449,39 @@ public partial class MainWindowViewModel : ViewModelBase
         }
     }
 
+    public void UpdateSeverityCounts()
+    {
+        HighSeverityCount = Nodes.Count(n => n.Severity == NodeSeverity.High);
+        MediumSeverityCount = Nodes.Count(n => n.Severity == NodeSeverity.Medium);
+        LowSeverityCount = Nodes.Count(n => n.Severity == NodeSeverity.Low && n.HasSmell);
+        TotalSmellsCount = HighSeverityCount + MediumSeverityCount + LowSeverityCount;
+
+        // If no smells found, reflect total analyzed nodes
+        if (TotalSmellsCount == 0 && Nodes.Count > 0)
+        {
+            LowSeverityCount = Nodes.Count;
+        }
+    }
+
+    [RelayCommand]
+    public void ToggleSummary()
+    {
+        IsSummaryVisible = !IsSummaryVisible;
+    }
+
     [RelayCommand]
     public void RunForceDirectedLayout()
     {
-        GraphLayoutEngine.ApplyForceDirectedLayout(Nodes, Edges, 450, 300, 80);
+        GraphLayoutEngine.ApplyForceDirectedLayout(Nodes, Edges, 480, 320, 120);
         StatusText = "Force-Directed Layout applied.";
     }
+
+
 
     [RelayCommand]
     public void RunCircularLayout()
     {
-        GraphLayoutEngine.ApplyCircularLayout(Nodes, 450, 300, 240);
+        GraphLayoutEngine.ApplyCircularLayout(Nodes, 480, 320, 240);
         StatusText = "Circular Layout applied.";
     }
 
@@ -350,8 +501,8 @@ public partial class MainWindowViewModel : ViewModelBase
     public void ResetView()
     {
         Zoom = 1.0;
-        PanX = 150.0;
-        PanY = 100.0;
+        PanX = 140.0;
+        PanY = 60.0;
     }
 
     [RelayCommand]
@@ -372,7 +523,7 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             Id = nextId,
             Name = NewNodeName.Trim(),
-            Type = NewNodeType,
+            Type = NodeType.Component,
             Features = Array.Empty<double>()
         };
 
@@ -381,6 +532,7 @@ public partial class MainWindowViewModel : ViewModelBase
         SelectedNode = vm;
         NewNodeName = string.Empty;
 
+        UpdateSeverityCounts();
         OnPropertyChanged(nameof(NodeCount));
         StatusText = $"Added node '{vm.Name}' (#{vm.Id}).";
     }
@@ -401,6 +553,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
         Nodes.Remove(node);
         RecalculateDegrees();
+        UpdateSeverityCounts();
 
         OnPropertyChanged(nameof(NodeCount));
         OnPropertyChanged(nameof(EdgeCount));
