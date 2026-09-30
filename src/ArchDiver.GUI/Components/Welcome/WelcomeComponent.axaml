@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ArchDiver.GUI.ViewModels"
+             x:Class="ArchDiver.GUI.Components.WelcomeComponent"
+             x:DataType="vm:MainWindowViewModel">
+    <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Width="680" Margin="24">
+        <!-- MUI Elevated Paper Card with BoxShadow -->
+        <Border Background="#1A1A26" CornerRadius="18" BorderBrush="#2A2A3E" BorderThickness="1"
+                BoxShadow="0 8 32 0 #55000000" Padding="44,38">
+            <StackPanel Spacing="24">
+                <!-- MUI Brand Hero Header -->
+                <StackPanel Spacing="10" HorizontalAlignment="Center">
+                    <Border Width="68" Height="68" CornerRadius="18" Background="#24223E" HorizontalAlignment="Center"
+                            BorderBrush="#6366F1" BorderThickness="1.5" BoxShadow="0 4 16 0 #446366F1">
+                        <TextBlock Text="⬡" FontSize="38" Foreground="#818CF8" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0" />
+                    </Border>
+                    <TextBlock Text="ArchDiver" FontSize="32" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" LetterSpacing="0.5" />
+                    <TextBlock Text="Material Architecture Graph &amp; Code Smell Analyzer" FontSize="13" Foreground="#94A3B8" HorizontalAlignment="Center" />
+                </StackPanel>
+
+                <!-- Subtitle / Explanation -->
+                <TextBlock Text="Open any C#, Java, or Python project directory to analyze AST structures, extract real component metrics, construct dependency graphs, and detect architectural smells."
+                           FontSize="13" Foreground="#94A3B8" TextWrapping="Wrap" TextAlignment="Center" LineHeight="20" />
+
+                <!-- MUI Outlined Directory Selection Card -->
+                <Border Background="#141420" CornerRadius="12" BorderBrush="#28283C" BorderThickness="1" Padding="18,16">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="PROJECT DIRECTORY" FontSize="11" FontWeight="Bold" Foreground="#818CF8" LetterSpacing="0.8" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBox Grid.Column="0" Text="{Binding TargetDirectory, Mode=TwoWay}"
+                                     Classes="mui-input"
+                                     Watermark="Enter path or select folder..."
+                                     Margin="0,0,12,0" />
+                            <Button Grid.Column="1" Command="{Binding BrowseFolderCommand}"
+                                    Classes="mui-contained"
+                                    ToolTip.Tip="Open Native Folder Picker">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="📁" FontSize="13" />
+                                    <TextBlock Text="BROWSE..." FontWeight="SemiBold" LetterSpacing="0.5" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- MUI Contained Action Button & Progress -->
+                <StackPanel Spacing="12">
+                    <Button Classes="mui-contained" Command="{Binding AnalyzeDirectoryCommand}"
+                            IsEnabled="{Binding !IsAnalyzing}"
+                            Padding="0,14" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                        <TextBlock Text="ANALYZE PROJECT" FontSize="14" FontWeight="Bold" LetterSpacing="1" />
+                    </Button>
+
+                    <!-- Progress Bar during analysis -->
+                    <StackPanel Spacing="8" IsVisible="{Binding IsAnalyzing}">
+                        <ProgressBar Value="{Binding ProgressValue}" Minimum="0" Maximum="1" Height="6" CornerRadius="3" Foreground="#6366F1" />
+                        <TextBlock Text="{Binding ProgressMessage}" FontSize="12" Foreground="#94A3B8" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- MUI Capabilities Chip Badges -->
+                <Border Background="#13131C" CornerRadius="12" BorderBrush="#222232" BorderThickness="1" Padding="16,14">
+                    <Grid ColumnDefinitions="*,*,*">
+                        <StackPanel Grid.Column="0" Spacing="4" HorizontalAlignment="Center">
+                            <Border Background="#1E1E34" CornerRadius="14" Padding="12,4" HorizontalAlignment="Center">
+                                <TextBlock Text="🌲 Tree-Sitter AST" FontSize="11" FontWeight="SemiBold" Foreground="#A5B4FC" />
+                            </Border>
+                            <TextBlock Text="Real methods &amp; metrics" FontSize="11" Foreground="#64748B" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="4" HorizontalAlignment="Center">
+                            <Border Background="#1E1E34" CornerRadius="14" Padding="12,4" HorizontalAlignment="Center">
+                                <TextBlock Text="🕸️ Component Graph" FontSize="11" FontWeight="SemiBold" Foreground="#A5B4FC" />
+                            </Border>
+                            <TextBlock Text="Topology layout" FontSize="11" Foreground="#64748B" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="4" HorizontalAlignment="Center">
+                            <Border Background="#1E1E34" CornerRadius="14" Padding="12,4" HorizontalAlignment="Center">
+                                <TextBlock Text="🧠 GNN Inference" FontSize="11" FontWeight="SemiBold" Foreground="#A5B4FC" />
+                            </Border>
+                            <TextBlock Text="Smell classification" FontSize="11" Foreground="#64748B" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

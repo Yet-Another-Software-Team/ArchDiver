@@ -14,6 +14,7 @@ namespace ArchDiver.GUI.ViewModels;
 public partial class MainWindowViewModel : ViewModelBase
 {
     private readonly ICoreGraphService _coreGraphService;
+    private readonly IFolderPickerService _folderPickerService;
     private Graph? _currentGraph;
 
     public ObservableCollection<NodeViewModel> Nodes { get; } = new();
@@ -106,9 +107,10 @@ public partial class MainWindowViewModel : ViewModelBase
     public int EdgeCount => Edges.Count;
     public bool HasSelectedNode => SelectedNode != null;
 
-    public MainWindowViewModel(ICoreGraphService? coreGraphService = null)
+    public MainWindowViewModel(ICoreGraphService? coreGraphService = null, IFolderPickerService? folderPickerService = null)
     {
         _coreGraphService = coreGraphService ?? new CoreGraphService();
+        _folderPickerService = folderPickerService ?? new DesktopFolderPickerService();
 
         string curDir = Directory.GetCurrentDirectory();
         TargetDirectory = curDir;
@@ -116,6 +118,21 @@ public partial class MainWindowViewModel : ViewModelBase
         // Start on splash screen without loading mock data
         IsProjectLoaded = false;
         StatusText = "Welcome to ArchDiver. Open a project directory to begin analysis.";
+    }
+
+    /// <summary>
+    /// Prompts user to select a codebase directory via the injected folder picker service,
+    /// then initiates analysis on that directory.
+    /// </summary>
+    [RelayCommand]
+    public async Task BrowseFolderAsync()
+    {
+        var folder = await _folderPickerService.OpenFolderPickerAsync();
+        if (!string.IsNullOrWhiteSpace(folder))
+        {
+            TargetDirectory = folder;
+            await AnalyzeDirectoryAsync();
+        }
     }
 
     /// <summary>
@@ -475,8 +492,6 @@ public partial class MainWindowViewModel : ViewModelBase
         GraphLayoutEngine.ApplyForceDirectedLayout(Nodes, Edges, 480, 320, 120);
         StatusText = "Force-Directed Layout applied.";
     }
-
-
 
     [RelayCommand]
     public void RunCircularLayout()

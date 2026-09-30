@@ -13,36 +13,57 @@ Unlike static UI mockups or presets, `ArchDiver.GUI` directly integrates with th
  [DirectoryExplorer]  ──(Extract IR)──► [TomlExporter]
            │                                 │
            ▼                                 ▼
- [PipelineControlUnit] ◄────────────── [GraphBuilder]
+ [PipelineControlUnit] ◄─────────────── [GraphBuilder]
            │
            ├────────► [Graph Output: Nodes & Edges] ──► [GraphCanvasControl]
            │
-           └────────► [SmellDetector (ONNX)] ─────────► [Node Smell Badges & Inspector]
+           └────────► [SmellDetector (ONNX)] ────────► [Node Smell Badges & Inspector]
 ```
 
-### Features
+## Material UI Design System & Component Directory Structure
 
-1. **Live Codebase Analysis via `ArchDiver.Core`**:
-   - Analyzes C#, Java, and Python source code files using `ICodeAnalysisEngine` (`TreeSitter`).
-   - Executes `DirectoryExplorer` and exports semantic IR via `TomlExporter`.
-   - Constructs the dependency graph via `PipelineControlUnit.BuildAndStoreGraph`.
-   - Runs GNN architectural smell detection via `PipelineControlUnit.AnalyzeSmells`.
+Each UI component has its own dedicated directory pairing its `.axaml` template and `.axaml.cs` code-behind file, mirroring standard frontend framework component architecture:
 
-2. **Interactive Graph Canvas (`GraphCanvasControl`)**:
-   - **Nodes**: Visualizes `Component` (module) and `Class` nodes with dynamic sizing.
-   - **Edges**: Visualizes `ComponentContainsComponent`, `ComponentContainsClass`, `ClassContainedByComponent`, and `ClassImportsClass` relationships.
-   - **Smell Indicators**: High-confidence smell predictions (≥ 0.75) are automatically highlighted with an alert ring and `SMELL` badge.
-   - **User Interactions**: Drag-and-drop node positioning, mouse wheel zoom, pan, and real-time element selection.
+```
+src/ArchDiver.GUI/
+├── Components/
+│   ├── GraphCanvas/
+│   │   ├── GraphCanvasView.axaml
+│   │   └── GraphCanvasView.axaml.cs
+│   ├── GraphToolbar/
+│   │   ├── GraphToolbarComponent.axaml
+│   │   └── GraphToolbarComponent.axaml.cs
+│   ├── MethodMetricCard/
+│   │   ├── MethodMetricCardComponent.axaml
+│   │   └── MethodMetricCardComponent.axaml.cs
+│   ├── NodeInspector/
+│   │   ├── NodeInspectorComponent.axaml
+│   │   └── NodeInspectorComponent.axaml.cs
+│   ├── SummaryDashboard/
+│   │   ├── SummaryDashboardComponent.axaml
+│   │   └── SummaryDashboardComponent.axaml.cs
+│   └── Welcome/
+│       ├── WelcomeComponent.axaml
+│       └── WelcomeComponent.axaml.cs
+├── Views/
+│   ├── MainWindow.axaml
+│   └── MainWindow.axaml.cs
+├── Services/
+│   ├── IFolderPickerService.cs
+│   └── DesktopFolderPickerService.cs
+└── Controls/
+    └── GraphCanvasControl.cs
+```
 
-3. **Layout Engines**:
-   - **Force-Directed Layout**: Dynamic spring simulation arranging nodes based on edge topology.
-   - **Circular Layout**: Layered circular layout grouping components and classes.
+### Component Breakdown
 
-4. **Sidebar Inspector**:
-   - Two-way binding for editing node names and types in real time.
-   - Readout of GNN features vector and ONNX smell confidence scores.
-   - Live graph editing: add custom nodes and edges, delete elements.
-   - Search filter to highlight nodes matching search text.
+- **`Components/Welcome/`**: Material onboarding card with elevated paper surface, directory selection input, and capability chips.
+- **`Components/SummaryDashboard/`**: Executive KPI cards with elevation drop shadows (Total Smells, High Severity Error Red, Medium Warning Amber, Low Info Violet) and action triggers.
+- **`Components/GraphToolbar/`**: Canvas header with layout action buttons (`FORCE`, `CIRCLE`, `RESET`, `TOGGLE SUMMARY`).
+- **`Components/GraphCanvas/`**: Viewport containing [`GraphCanvasControl`](Controls/GraphCanvasControl.cs), floating action button (FAB) zoom controls, and Material status pill.
+- **`Components/NodeInspector/`**: Sidebar inspector displaying detected smell alert card, overall metrics, and constituent method breakdowns.
+- **`Components/MethodMetricCard/`**: Expandable accordion card displaying AST method complexity metrics with access-level chip badges.
+- **`Services/IFolderPickerService.cs`**: Decoupled service abstraction for native folder picking, allowing full testability without window dependencies.
 
 ## Running the Application
 

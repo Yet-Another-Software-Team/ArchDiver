@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using ArchDiver.Core.Models;
 using ArchDiver.GUI.Services;
 using ArchDiver.GUI.ViewModels;
@@ -373,6 +374,41 @@ public class GuiViewModelTests
             Assert.NotNull(output.SmellPredictions);
             Assert.NotNull(output.ComponentMethodsByName);
         }
+    }
+
+    #endregion
+
+    #region Use Case 8: Folder Picker Service & Modular Architecture
+
+    private class FakeFolderPickerService : IFolderPickerService
+    {
+        private readonly string? _returnPath;
+        public FakeFolderPickerService(string? returnPath) => _returnPath = returnPath;
+        public Task<string?> OpenFolderPickerAsync(string title = "Select Codebase Directory to Analyze with ArchDiver Core")
+            => Task.FromResult(_returnPath);
+    }
+
+    [Fact]
+    public async Task UseCase_BrowseFolder_UpdatesTargetDirectoryWhenSelected()
+    {
+        var fakePicker = new FakeFolderPickerService("/path/to/some/codebase");
+        var vm = new MainWindowViewModel(folderPickerService: fakePicker);
+
+        await vm.BrowseFolderCommand.ExecuteAsync(null);
+
+        Assert.Equal("/path/to/some/codebase", vm.TargetDirectory);
+    }
+
+    [Fact]
+    public async Task UseCase_BrowseFolder_PreservesDirectoryWhenCancelled()
+    {
+        var fakePicker = new FakeFolderPickerService(null);
+        var vm = new MainWindowViewModel(folderPickerService: fakePicker);
+        string initial = vm.TargetDirectory;
+
+        await vm.BrowseFolderCommand.ExecuteAsync(null);
+
+        Assert.Equal(initial, vm.TargetDirectory);
     }
 
     #endregion
