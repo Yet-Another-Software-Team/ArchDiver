@@ -1,41 +1,107 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:ArchDiver.GUI.ViewModels"
-             x:Class="ArchDiver.GUI.Components.GraphToolbarComponent"
-             x:DataType="vm:MainWindowViewModel">
+<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:ArchDiver.GUI.ViewModels"
+    x:Class="ArchDiver.GUI.Components.GraphToolbarComponent"
+    x:DataType="vm:MainWindowViewModel"
+>
     <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
-            <TextBlock Text="Dependency Graph" FontSize="20" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center" LetterSpacing="0.3" />
-            <ProgressBar IsVisible="{Binding IsAnalyzing}" Value="{Binding ProgressValue}" Minimum="0" Maximum="1" Width="140" Height="4"
-                         CornerRadius="2" Foreground="#6366F1" Margin="6,0,0,0" VerticalAlignment="Center" />
+        <StackPanel
+            Grid.Column="0"
+            Orientation="Horizontal"
+            Spacing="14"
+            VerticalAlignment="Center"
+        >
+            <TextBlock
+                Text="Dependency Graph"
+                FontSize="{StaticResource FontSizeTitle}"
+                FontWeight="Bold"
+                Foreground="{DynamicResource TextPrimaryBrush}"
+                VerticalAlignment="Center"
+                LetterSpacing="0.3"
+            />
+            <ProgressBar
+                IsVisible="{Binding IsAnalyzing}"
+                Value="{Binding ProgressValue}"
+                Minimum="0"
+                Maximum="1"
+                Width="140"
+                Height="4"
+                CornerRadius="2"
+                Foreground="{DynamicResource PrimaryBrush}"
+                Margin="6,0,0,0"
+                VerticalAlignment="Center"
+            />
         </StackPanel>
 
         <!-- MUI Toolbar Button Group -->
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <Button Classes="mui-action" Command="{Binding RunForceDirectedLayoutCommand}"
-                    ToolTip.Tip="Run Force-Directed Simulation">
+        <StackPanel
+            Grid.Column="1"
+            Orientation="Horizontal"
+            Spacing="8"
+            VerticalAlignment="Center"
+        >
+            <Button
+                Classes="mui-action"
+                Command="{Binding RunForceDirectedLayoutCommand}"
+                ToolTip.Tip="Run Force-Directed Simulation"
+            >
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock Text="⚡" FontSize="11" />
-                    <TextBlock Text="FORCE" FontWeight="SemiBold" LetterSpacing="0.5" />
+                    <TextBlock
+                        Text="⚡"
+                        FontSize="{StaticResource FontSizeSm}"
+                    />
+                    <TextBlock
+                        Text="FORCE"
+                        FontWeight="SemiBold"
+                        LetterSpacing="0.5"
+                    />
                 </StackPanel>
             </Button>
-            <Button Classes="mui-action" Command="{Binding RunCircularLayoutCommand}"
-                    ToolTip.Tip="Arrange in Layered Circle">
+            <Button
+                Classes="mui-action"
+                Command="{Binding RunCircularLayoutCommand}"
+                ToolTip.Tip="Arrange in Layered Circle"
+            >
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock Text="⭕" FontSize="11" />
-                    <TextBlock Text="CIRCLE" FontWeight="SemiBold" LetterSpacing="0.5" />
+                    <TextBlock
+                        Text="⭕"
+                        FontSize="{StaticResource FontSizeSm}"
+                    />
+                    <TextBlock
+                        Text="CIRCLE"
+                        FontWeight="SemiBold"
+                        LetterSpacing="0.5"
+                    />
                 </StackPanel>
             </Button>
-            <Button Classes="mui-action" Command="{Binding ResetViewCommand}"
-                    ToolTip.Tip="Reset Pan and Zoom">
+            <Button
+                Classes="mui-action"
+                Command="{Binding ResetViewCommand}"
+                ToolTip.Tip="Reset Pan and Zoom"
+            >
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock Text="🎯" FontSize="11" />
-                    <TextBlock Text="RESET" FontWeight="SemiBold" LetterSpacing="0.5" />
+                    <TextBlock
+                        Text="🎯"
+                        FontSize="{StaticResource FontSizeSm}"
+                    />
+                    <TextBlock
+                        Text="RESET"
+                        FontWeight="SemiBold"
+                        LetterSpacing="0.5"
+                    />
                 </StackPanel>
             </Button>
-            <Button Classes="mui-text" Command="{Binding ToggleSummaryCommand}"
-                    ToolTip.Tip="Collapse/Expand Summary Dashboard">
-                <TextBlock Text="TOGGLE SUMMARY" FontWeight="SemiBold" LetterSpacing="0.5" />
+            <Button
+                Classes="mui-text"
+                Command="{Binding ToggleSummaryCommand}"
+                ToolTip.Tip="Collapse/Expand Summary Dashboard"
+            >
+                <TextBlock
+                    Text="TOGGLE SUMMARY"
+                    FontWeight="SemiBold"
+                    LetterSpacing="0.5"
+                />
             </Button>
         </StackPanel>
     </Grid>

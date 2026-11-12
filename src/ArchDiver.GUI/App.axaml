@@ -1,116 +1,21 @@
-<Application xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="ArchDiver.GUI.App"
-             RequestedThemeVariant="Dark">
+<Application
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    x:Class="ArchDiver.GUI.App"
+    RequestedThemeVariant="Dark"
+>
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="/Themes/Colors.axaml" />
+                <ResourceInclude Source="/Themes/Typography.axaml" />
+                <ResourceInclude Source="/Themes/Dimensions.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+
     <Application.Styles>
         <FluentTheme />
-
-        <!-- ============================================== -->
-        <!-- MATERIAL UI (MUI) DESIGN SYSTEM STYLES         -->
-        <!-- ============================================== -->
-
-        <!-- Base Window & Font Styling -->
-        <Style Selector="Window">
-            <Setter Property="FontFamily" Value="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" />
-            <Setter Property="Background" Value="#101118" />
-        </Style>
-
-        <!-- MUI Contained (Primary Filled) Button -->
-        <Style Selector="Button.mui-contained, Button.accent">
-            <Setter Property="Background" Value="#6366F1" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="16,9" />
-            <Setter Property="Cursor" Value="Hand" />
-        </Style>
-        <Style Selector="Button.mui-contained:pointerover, Button.accent:pointerover">
-            <Setter Property="Background" Value="#4F46E5" />
-        </Style>
-        <Style Selector="Button.mui-contained:pressed, Button.accent:pressed">
-            <Setter Property="Background" Value="#4338CA" />
-        </Style>
-
-        <!-- MUI Outlined Button -->
-        <Style Selector="Button.mui-outlined">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#C7D2FE" />
-            <Setter Property="BorderBrush" Value="#4338CA" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="12,8" />
-            <Setter Property="Cursor" Value="Hand" />
-        </Style>
-        <Style Selector="Button.mui-outlined:pointerover">
-            <Setter Property="Background" Value="#1E1E34" />
-            <Setter Property="BorderBrush" Value="#6366F1" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
-        </Style>
-
-        <!-- MUI Text / Subtle Button -->
-        <Style Selector="Button.mui-text">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#94A3B8" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="10,6" />
-            <Setter Property="Cursor" Value="Hand" />
-        </Style>
-        <Style Selector="Button.mui-text:pointerover">
-            <Setter Property="Background" Value="#1E1E2E" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
-        </Style>
-
-        <!-- MUI Toolbar / FAB Action Button -->
-        <Style Selector="Button.mui-action">
-            <Setter Property="Background" Value="#1E1E2C" />
-            <Setter Property="Foreground" Value="#CBD5E1" />
-            <Setter Property="BorderBrush" Value="#2D2D42" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="11,6" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="Cursor" Value="Hand" />
-        </Style>
-        <Style Selector="Button.mui-action:pointerover">
-            <Setter Property="Background" Value="#2B2B3E" />
-            <Setter Property="BorderBrush" Value="#6366F1" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
-        </Style>
-
-        <!-- MUI Floating Action Button (FAB) / Tool Icon Button -->
-        <Style Selector="Button.mui-fab">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#CBD5E1" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="Padding" Value="8,6" />
-            <Setter Property="Cursor" Value="Hand" />
-        </Style>
-        <Style Selector="Button.mui-fab:pointerover">
-            <Setter Property="Background" Value="#28283C" />
-            <Setter Property="Foreground" Value="#6366F1" />
-        </Style>
-
-        <!-- MUI Outlined TextBox Input -->
-        <Style Selector="TextBox.mui-input">
-            <Setter Property="Background" Value="#14141E" />
-            <Setter Property="Foreground" Value="#F8FAFC" />
-            <Setter Property="BorderBrush" Value="#28283A" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="14,10" />
-            <Setter Property="FontSize" Value="13" />
-        </Style>
-        <Style Selector="TextBox.mui-input:focus">
-            <Setter Property="BorderBrush" Value="#6366F1" />
-            <Setter Property="Background" Value="#171724" />
-        </Style>
+        <StyleInclude Source="/Themes/Styles.axaml" />
     </Application.Styles>
 </Application>

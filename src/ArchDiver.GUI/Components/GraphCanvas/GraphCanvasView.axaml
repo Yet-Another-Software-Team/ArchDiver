@@ -1,9 +1,11 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:ArchDiver.GUI.ViewModels"
-             xmlns:controls="using:ArchDiver.GUI.Controls"
-             x:Class="ArchDiver.GUI.Components.GraphCanvasView"
-             x:DataType="vm:MainWindowViewModel">
+<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:ArchDiver.GUI.ViewModels"
+    xmlns:controls="using:ArchDiver.GUI.Controls"
+    x:Class="ArchDiver.GUI.Components.GraphCanvasView"
+    x:DataType="vm:MainWindowViewModel"
+>
     <Grid>
         <!-- Custom Graph Canvas Control with smooth Pan & Zoom -->
         <controls:GraphCanvasControl
@@ -13,32 +15,74 @@
             SelectedEdge="{Binding SelectedEdge, Mode=TwoWay}"
             Zoom="{Binding Zoom, Mode=TwoWay}"
             PanX="{Binding PanX, Mode=TwoWay}"
-            PanY="{Binding PanY, Mode=TwoWay}" />
+            PanY="{Binding PanY, Mode=TwoWay}"
+        />
 
         <!-- Bottom-Left MUI Floating Zoom FAB Controls -->
-        <Border HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                Margin="18" Background="#1C1C2A" CornerRadius="10"
-                BorderBrush="#2C2C40" BorderThickness="1"
-                BoxShadow="0 6 20 0 #55000000" Padding="4">
+        <Border
+            HorizontalAlignment="Left"
+            VerticalAlignment="Bottom"
+            Margin="18"
+            Background="{DynamicResource SurfaceOverlayBrush}"
+            CornerRadius="{StaticResource RadiusLg}"
+            BorderBrush="{DynamicResource BorderElevatedBrush}"
+            BorderThickness="1"
+            BoxShadow="{StaticResource ShadowFloating}"
+            Padding="4"
+        >
             <StackPanel Orientation="Vertical" Spacing="2">
-                <Button Classes="mui-fab" Command="{Binding ZoomInCommand}" ToolTip.Tip="Zoom In">
-                    <TextBlock Text="🔍+" FontSize="12" />
+                <Button
+                    Classes="mui-fab"
+                    Command="{Binding ZoomInCommand}"
+                    ToolTip.Tip="Zoom In"
+                >
+                    <TextBlock
+                        Text="🔍+"
+                        FontSize="{StaticResource FontSizeMd}"
+                    />
                 </Button>
-                <Button Classes="mui-fab" Command="{Binding ZoomOutCommand}" ToolTip.Tip="Zoom Out">
-                    <TextBlock Text="🔍-" FontSize="12" />
+                <Button
+                    Classes="mui-fab"
+                    Command="{Binding ZoomOutCommand}"
+                    ToolTip.Tip="Zoom Out"
+                >
+                    <TextBlock
+                        Text="🔍-"
+                        FontSize="{StaticResource FontSizeMd}"
+                    />
                 </Button>
-                <Button Classes="mui-fab" Command="{Binding ResetViewCommand}" ToolTip.Tip="Reset View">
-                    <TextBlock Text="🔍" FontSize="12" />
+                <Button
+                    Classes="mui-fab"
+                    Command="{Binding ResetViewCommand}"
+                    ToolTip.Tip="Reset View"
+                >
+                    <TextBlock
+                        Text="🔍"
+                        FontSize="{StaticResource FontSizeMd}"
+                    />
                 </Button>
             </StackPanel>
         </Border>
 
         <!-- Bottom Center MUI Status Badge -->
-        <Border HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                Margin="0,0,0,16" Background="#161622" CornerRadius="16"
-                BorderBrush="#29293E" BorderThickness="1"
-                BoxShadow="0 4 12 0 #44000000" Padding="14,6" Opacity="0.92">
-            <TextBlock Text="{Binding StatusText}" FontSize="12" Foreground="#94A3B8" FontWeight="Medium" />
+        <Border
+            HorizontalAlignment="Center"
+            VerticalAlignment="Bottom"
+            Margin="0,0,0,16"
+            Background="{DynamicResource SurfaceSidebarBrush}"
+            CornerRadius="{StaticResource RadiusCard}"
+            BorderBrush="{DynamicResource BorderDefaultBrush}"
+            BorderThickness="1"
+            BoxShadow="{StaticResource ShadowStatusBadge}"
+            Padding="14,6"
+            Opacity="0.92"
+        >
+            <TextBlock
+                Text="{Binding StatusText}"
+                FontSize="{StaticResource FontSizeMd}"
+                Foreground="{DynamicResource TextMutedBrush}"
+                FontWeight="Medium"
+            />
         </Border>
     </Grid>
 </UserControl>

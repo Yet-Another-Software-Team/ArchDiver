@@ -1,54 +1,145 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:ArchDiver.GUI.ViewModels"
-             xmlns:components="using:ArchDiver.GUI.Components"
-             x:Class="ArchDiver.GUI.Components.ClassMetricCardComponent"
-             x:DataType="vm:ClassMetricItem">
+<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:ArchDiver.GUI.ViewModels"
+    xmlns:components="using:ArchDiver.GUI.Components"
+    x:Class="ArchDiver.GUI.Components.ClassMetricCardComponent"
+    x:DataType="vm:ClassMetricItem"
+>
     <!-- MUI Class Container Card (Level 1 in hierarchy) -->
-    <Border Background="#1A1A2A" CornerRadius="10" BorderBrush="#2D2D44" BorderThickness="1"
-            BoxShadow="0 2 8 0 #20000000" Margin="0,0,0,10" Padding="12,10">
+    <Border
+        Background="{DynamicResource SurfaceElevatedBrush}"
+        CornerRadius="{StaticResource RadiusLg}"
+        BorderBrush="{DynamicResource BorderStrongBrush}"
+        BorderThickness="1"
+        BoxShadow="{StaticResource ShadowCardSubtle}"
+        Margin="0,0,0,10"
+        Padding="12,10"
+    >
         <StackPanel Spacing="10">
             <!-- Class Header Button (Clickable Accordion) -->
-            <Button Command="{Binding ToggleCommand}"
-                    Background="Transparent" BorderThickness="0" Padding="0"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                    Cursor="Hand">
+            <Button
+                Command="{Binding ToggleCommand}"
+                Background="Transparent"
+                BorderThickness="0"
+                Padding="0"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                Cursor="Hand"
+            >
                 <Grid ColumnDefinitions="Auto,*,Auto">
                     <!-- Class Tag / Icon -->
-                    <Border Grid.Column="0" Background="#2A2448" CornerRadius="6" Padding="6,2" Margin="0,0,8,0">
-                        <TextBlock Text="CLASS" FontSize="10" FontWeight="Bold" Foreground="#A5B4FC" LetterSpacing="0.5" />
+                    <Border
+                        Grid.Column="0"
+                        Background="{DynamicResource TagBgBrush}"
+                        CornerRadius="{StaticResource RadiusSm}"
+                        Padding="6,2"
+                        Margin="0,0,8,0"
+                    >
+                        <TextBlock
+                            Text="CLASS"
+                            FontSize="{StaticResource FontSizeXs}"
+                            FontWeight="Bold"
+                            Foreground="{DynamicResource PrimarySubtleBrush}"
+                            LetterSpacing="0.5"
+                        />
                     </Border>
 
                     <!-- Class Name -->
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="13" Foreground="#FFFFFF"
-                                   FontFamily="JetBrains Mono, Consolas, Courier New, monospace" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                        <Border Background="#222234" CornerRadius="8" Padding="6,1" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding MethodsCount, StringFormat='{}{0} fn'}" FontSize="10" Foreground="#94A3B8" />
+                    <StackPanel
+                        Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="6"
+                        VerticalAlignment="Center"
+                    >
+                        <TextBlock
+                            Text="{Binding Name}"
+                            FontWeight="Bold"
+                            FontSize="{StaticResource FontSizeBase}"
+                            Foreground="{DynamicResource TextPrimaryBrush}"
+                            FontFamily="{StaticResource FontFamilyCode}"
+                            VerticalAlignment="Center"
+                            TextTrimming="CharacterEllipsis"
+                        />
+                        <Border
+                            Background="{DynamicResource TagSecondaryBgBrush}"
+                            CornerRadius="{StaticResource RadiusMd}"
+                            Padding="6,1"
+                            VerticalAlignment="Center"
+                        >
+                            <TextBlock
+                                Text="{Binding MethodsCount, StringFormat='{}{0} fn'}"
+                                FontSize="{StaticResource FontSizeXs}"
+                                Foreground="{DynamicResource TextMutedBrush}"
+                            />
                         </Border>
                     </StackPanel>
 
                     <!-- Chevron Icon -->
-                    <TextBlock Grid.Column="2" Text="{Binding ChevronIcon}" FontSize="13" Foreground="#818CF8" VerticalAlignment="Center" Margin="6,0,0,0" />
+                    <TextBlock
+                        Grid.Column="2"
+                        Text="{Binding ChevronIcon}"
+                        FontSize="{StaticResource FontSizeBase}"
+                        Foreground="{DynamicResource PrimaryLightBrush}"
+                        VerticalAlignment="Center"
+                        Margin="6,0,0,0"
+                    />
                 </Grid>
             </Button>
 
             <!-- Nested Methods List (Level 2 in hierarchy) -->
-            <StackPanel Spacing="8" IsVisible="{Binding IsExpanded}" Margin="4,4,0,0">
+            <StackPanel
+                Spacing="8"
+                IsVisible="{Binding IsExpanded}"
+                Margin="4,4,0,0"
+            >
                 <!-- Secondary Info: LCOM & LOC -->
                 <Grid ColumnDefinitions="*,*">
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4">
-                        <TextBlock Text="LCOM:" FontSize="10" Foreground="#64748B" />
-                        <TextBlock Text="{Binding Lcom, StringFormat='{}{0:F2}'}" FontSize="10" FontWeight="SemiBold" Foreground="#CBD5E1" />
+                    <StackPanel
+                        Grid.Column="0"
+                        Orientation="Horizontal"
+                        Spacing="4"
+                    >
+                        <TextBlock
+                            Text="LCOM:"
+                            FontSize="{StaticResource FontSizeXs}"
+                            Foreground="{DynamicResource TextDisabledBrush}"
+                        />
+                        <TextBlock
+                            Text="{Binding Lcom, StringFormat='{}{0:F2}'}"
+                            FontSize="{StaticResource FontSizeXs}"
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                        />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
-                        <TextBlock Text="Total LOC:" FontSize="10" Foreground="#64748B" />
-                        <TextBlock Text="{Binding LinesOfCode}" FontSize="10" FontWeight="SemiBold" Foreground="#CBD5E1" />
+                    <StackPanel
+                        Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="4"
+                        HorizontalAlignment="Right"
+                    >
+                        <TextBlock
+                            Text="Total LOC:"
+                            FontSize="{StaticResource FontSizeXs}"
+                            Foreground="{DynamicResource TextDisabledBrush}"
+                        />
+                        <TextBlock
+                            Text="{Binding LinesOfCode}"
+                            FontSize="{StaticResource FontSizeXs}"
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                        />
                     </StackPanel>
                 </Grid>
 
                 <!-- When no methods are inside class -->
-                <TextBlock IsVisible="{Binding !Methods.Count}" Text="No method definitions" FontSize="11" Foreground="#64748B" FontStyle="Italic" />
+                <TextBlock
+                    IsVisible="{Binding !Methods.Count}"
+                    Text="No method definitions"
+                    FontSize="{StaticResource FontSizeSm}"
+                    Foreground="{DynamicResource TextDisabledBrush}"
+                    FontStyle="Italic"
+                />
 
                 <!-- Child Methods under this Class -->
                 <ItemsControl ItemsSource="{Binding Methods}">

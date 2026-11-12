@@ -37,26 +37,6 @@ public class GraphCanvasControl : Control
     public static readonly StyledProperty<bool> ShowGridProperty =
         AvaloniaProperty.Register<GraphCanvasControl, bool>(nameof(ShowGrid), defaultValue: true);
 
-    // Brushes and Pens matching the modern sleek mockup palette
-    private static readonly IBrush CanvasBgBrush = new SolidColorBrush(Color.FromRgb(15, 20, 30));
-    private static readonly IBrush GridDotBrush = new SolidColorBrush(Color.FromArgb(45, 148, 163, 184));
-
-    // Vibrant Node Brushes (Solid Squircles)
-    private static readonly IBrush BlueNodeBrush = new SolidColorBrush(Color.FromRgb(74, 159, 255));   // Clean / Low
-    private static readonly IBrush AmberNodeBrush = new SolidColorBrush(Color.FromRgb(217, 145, 18));  // Medium / Cyclic
-    private static readonly IBrush RedNodeBrush = new SolidColorBrush(Color.FromRgb(220, 53, 53));     // High Severity
-
-    // Node Outline & Selection
-    private static readonly IPen SelectedNodeRingPen = new Pen(new SolidColorBrush(Color.FromRgb(255, 255, 255)), 2.8);
-    private static readonly IPen HoverNodeRingPen = new Pen(new SolidColorBrush(Color.FromArgb(160, 255, 255, 255)), 1.8);
-
-    // Edge Pens matching mockup colors
-    private static readonly IPen BlueEdgePen = new Pen(new SolidColorBrush(Color.FromRgb(74, 159, 255)), 2.2);
-    private static readonly IPen AmberEdgePen = new Pen(new SolidColorBrush(Color.FromRgb(217, 145, 18)), 2.2);
-    private static readonly IPen SelectedEdgePen = new Pen(new SolidColorBrush(Color.FromRgb(255, 255, 255)), 2.8);
-
-    private static readonly Typeface MonospaceTypeface = new Typeface("JetBrains Mono, Consolas, Roboto Mono, Courier New, monospace");
-
     // Interaction state with movement hysteresis
     private NodeViewModel? _potentialDragNode;
     private bool _isDraggingNode;
@@ -210,7 +190,7 @@ public class GraphCanvasControl : Control
     {
         double nodeCenterX = node.X * Zoom + PanX;
         double nodeCenterY = node.Y * Zoom + PanY;
-        double nodeHalf = 24.0 * Zoom; // 48px standard node diameter in graph space
+        double nodeHalf = GraphCanvasTheme.NodeHalfSize * Zoom;
 
         double left = nodeCenterX - nodeHalf;
         double right = nodeCenterX + nodeHalf;
@@ -227,12 +207,12 @@ public class GraphCanvasControl : Control
         if (boxDist == 0.0)
         {
             double centerRatio = Math.Clamp(centerDist / Math.Max(1.0, nodeHalf), 0.0, 1.0);
-            return 1.0 - 0.10 * centerRatio;
+            return GraphCanvasTheme.NodeMaxConfidence - 0.10 * centerRatio;
         }
 
-        // Outside node card: smooth Gaussian probability falloff (sigma = 18px in screen space)
-        const double sigma = 18.0;
-        return 0.88 * Math.Exp(-(boxDist * boxDist) / (2.0 * sigma * sigma));
+        // Outside node card: smooth Gaussian probability falloff
+        double sigma = GraphCanvasTheme.NodeGaussianSigma;
+        return GraphCanvasTheme.NodeBaseConfidence * Math.Exp(-(boxDist * boxDist) / (2.0 * sigma * sigma));
     }
 
     /// <summary>
@@ -253,18 +233,18 @@ public class GraphCanvasControl : Control
 
         double edgeDist = DistanceToSegment(screenPt, sPt, tPt);
 
-        // Gaussian likelihood with sigma = 10.0 screen pixels and prior weight 0.75
-        const double sigma = 10.0;
-        double prob = 0.75 * Math.Exp(-(edgeDist * edgeDist) / (2.0 * sigma * sigma));
+        // Gaussian likelihood with screen pixels and prior weight
+        double sigma = GraphCanvasTheme.EdgeGaussianSigma;
+        double prob = GraphCanvasTheme.EdgePriorWeight * Math.Exp(-(edgeDist * edgeDist) / (2.0 * sigma * sigma));
 
         // Penalize edge if click is close to either endpoint node center
         double distToSrc = Math.Sqrt((screenPt.X - sX) * (screenPt.X - sX) + (screenPt.Y - sY) * (screenPt.Y - sY));
         double distToTgt = Math.Sqrt((screenPt.X - tX) * (screenPt.X - tX) + (screenPt.Y - tY) * (screenPt.Y - tY));
         double minEndDist = Math.Min(distToSrc, distToTgt);
-        double endRadius = 24.0 * Zoom;
-        if (minEndDist < endRadius + 14.0)
+        double endRadius = GraphCanvasTheme.NodeHalfSize * Zoom;
+        if (minEndDist < endRadius + GraphCanvasTheme.EdgeEndPenaltyDistance)
         {
-            double penalty = Math.Clamp((minEndDist - endRadius) / 14.0, 0.05, 1.0);
+            double penalty = Math.Clamp((minEndDist - endRadius) / GraphCanvasTheme.EdgeEndPenaltyDistance, 0.05, 1.0);
             prob *= penalty;
         }
 
@@ -314,9 +294,7 @@ public class GraphCanvasControl : Control
                 }
             }
 
-            const double SelectionConfidenceCutoff = 0.12;
-
-            if (Math.Max(maxNodeProb, maxEdgeProb) >= SelectionConfidenceCutoff)
+            if (Math.Max(maxNodeProb, maxEdgeProb) >= GraphCanvasTheme.SelectionConfidenceCutoff)
             {
                 if (maxNodeProb >= maxEdgeProb && bestNode != null)
                 {
@@ -366,12 +344,12 @@ public class GraphCanvasControl : Control
         var screenPt = e.GetPosition(this);
         var graphPt = ScreenToGraph(screenPt);
 
-        // Node drag with 4px screen hysteresis to prevent accidental micro-drags during clicks
+        // Node drag with hysteresis to prevent accidental micro-drags during clicks
         if (_potentialDragNode != null)
         {
             double dx = screenPt.X - _pointerPressScreenPos.X;
             double dy = screenPt.Y - _pointerPressScreenPos.Y;
-            if (!_isDraggingNode && (dx * dx + dy * dy) > 16.0)
+            if (!_isDraggingNode && (dx * dx + dy * dy) > GraphCanvasTheme.DragHysteresisDistanceSquared)
             {
                 _isDraggingNode = true;
             }
@@ -401,7 +379,7 @@ public class GraphCanvasControl : Control
         if (Nodes != null)
         {
             NodeViewModel? topHoverNode = null;
-            double topProb = 0.35;
+            double topProb = GraphCanvasTheme.HoverConfidenceCutoff;
 
             foreach (var n in Nodes)
             {
@@ -448,10 +426,10 @@ public class GraphCanvasControl : Control
 
         var mousePos = e.GetPosition(this);
         double oldZoom = Zoom;
-        double zoomFactor = e.Delta.Y > 0 ? 1.15 : (1.0 / 1.15);
-        double newZoom = Math.Clamp(oldZoom * zoomFactor, 0.25, 3.5);
+        double zoomFactor = e.Delta.Y > 0 ? GraphCanvasTheme.ZoomFactor : (1.0 / GraphCanvasTheme.ZoomFactor);
+        double newZoom = Math.Clamp(oldZoom * zoomFactor, GraphCanvasTheme.MinZoom, GraphCanvasTheme.MaxZoom);
 
-        if (Math.Abs(newZoom - oldZoom) > 0.001)
+        if (Math.Abs(newZoom - oldZoom) > GraphCanvasTheme.ZoomEpsilon)
         {
             PanX = mousePos.X - (mousePos.X - PanX) * (newZoom / oldZoom);
             PanY = mousePos.Y - (mousePos.Y - PanY) * (newZoom / oldZoom);
@@ -476,7 +454,7 @@ public class GraphCanvasControl : Control
         base.Render(context);
 
         // 1. Draw canvas background
-        context.DrawRectangle(CanvasBgBrush, null, new Rect(0, 0, Bounds.Width, Bounds.Height));
+        context.DrawRectangle(GraphCanvasTheme.CanvasBgBrush, null, new Rect(0, 0, Bounds.Width, Bounds.Height));
 
         // 2. Push Zoom & Pan matrix transform
         var transform = Matrix.CreateScale(Zoom, Zoom) * Matrix.CreateTranslation(PanX, PanY);
@@ -516,7 +494,7 @@ public class GraphCanvasControl : Control
         var topLeft = ScreenToGraph(new Point(0, 0));
         var botRight = ScreenToGraph(new Point(Bounds.Width, Bounds.Height));
 
-        int step = 32;
+        int step = GraphCanvasTheme.GridStep;
         double startX = Math.Floor(topLeft.X / step) * step;
         double endX = Math.Ceiling(botRight.X / step) * step;
         double startY = Math.Floor(topLeft.Y / step) * step;
@@ -526,7 +504,12 @@ public class GraphCanvasControl : Control
         {
             for (double y = startY; y <= endY; y += step)
             {
-                context.DrawEllipse(GridDotBrush, null, new Point(x, y), 1.2, 1.2);
+                context.DrawEllipse(
+                    GraphCanvasTheme.GridDotBrush,
+                    null,
+                    new Point(x, y),
+                    GraphCanvasTheme.GridDotRadius,
+                    GraphCanvasTheme.GridDotRadius);
             }
         }
     }
@@ -539,24 +522,23 @@ public class GraphCanvasControl : Control
         double dx = tgt.X - src.X;
         double dy = tgt.Y - src.Y;
         double dist = Math.Sqrt(dx * dx + dy * dy);
-        if (dist < 10) return;
+        if (dist < GraphCanvasTheme.MinEdgeLength) return;
 
         double unitX = dx / dist;
         double unitY = dy / dist;
 
-        // Radius for square node boundary: 26px
-        double nodeHalf = 26.0;
+        double nodeMargin = GraphCanvasTheme.EdgeEndNodeMargin;
 
-        var startPt = new Point(src.X + unitX * nodeHalf, src.Y + unitY * nodeHalf);
-        var endPt = new Point(tgt.X - unitX * nodeHalf, tgt.Y - unitY * nodeHalf);
+        var startPt = new Point(src.X + unitX * nodeMargin, src.Y + unitY * nodeMargin);
+        var endPt = new Point(tgt.X - unitX * nodeMargin, tgt.Y - unitY * nodeMargin);
 
         // Color matches source node theme or Amber for cyclic
-        bool isAmber = edge.Source.Severity == NodeSeverity.Medium || edge.Target.Severity == NodeSeverity.Medium;
-        IPen pen = isAmber ? AmberEdgePen : BlueEdgePen;
+        bool isMedium = edge.Source.Severity == NodeSeverity.Medium || edge.Target.Severity == NodeSeverity.Medium;
+        IPen pen = isMedium ? GraphCanvasTheme.MediumEdgePen : GraphCanvasTheme.CleanEdgePen;
 
         if (edge.IsSelected)
         {
-            pen = SelectedEdgePen;
+            pen = GraphCanvasTheme.SelectedEdgePen;
         }
 
         context.DrawLine(pen, startPt, endPt);
@@ -565,8 +547,8 @@ public class GraphCanvasControl : Control
 
     private static void DrawArrowHead(DrawingContext context, Point tip, double unitX, double unitY, IBrush? brush)
     {
-        double arrowSize = 11;
-        double arrowWidth = 6.5;
+        double arrowSize = GraphCanvasTheme.ArrowSize;
+        double arrowWidth = GraphCanvasTheme.ArrowWidth;
 
         Point basePt = new Point(tip.X - unitX * arrowSize, tip.Y - unitY * arrowSize);
         Point left = new Point(basePt.X - unitY * arrowWidth, basePt.Y + unitX * arrowWidth);
@@ -586,47 +568,49 @@ public class GraphCanvasControl : Control
 
     private void DrawNode(DrawingContext context, NodeViewModel node)
     {
-        double size = 48.0;
+        double size = GraphCanvasTheme.NodeSize;
         double x = node.X - size / 2.0;
         double y = node.Y - size / 2.0;
         var nodeRect = new Rect(x, y, size, size);
-        float cornerRadius = 14f;
+        float cornerRadius = GraphCanvasTheme.NodeCornerRadius;
 
-        // 1. Selection Ring (Prominent White border ring as seen in Image 2)
+        // 1. Selection & Hover Rings
         if (node.IsSelected)
         {
-            var selectRect = new RoundedRect(new Rect(x - 4, y - 4, size + 8, size + 8), cornerRadius + 3);
-            context.DrawRectangle(null, SelectedNodeRingPen, selectRect);
+            double pad = GraphCanvasTheme.NodeSelectionPadding;
+            var selectRect = new RoundedRect(new Rect(x - pad, y - pad, size + pad * 2, size + pad * 2), cornerRadius + 3);
+            context.DrawRectangle(null, GraphCanvasTheme.SelectedNodeRingPen, selectRect);
         }
         else if (node.IsHovered || node.IsHighlighted)
         {
-            var hoverRect = new RoundedRect(new Rect(x - 3, y - 3, size + 6, size + 6), cornerRadius + 2);
-            context.DrawRectangle(null, HoverNodeRingPen, hoverRect);
+            double pad = GraphCanvasTheme.NodeHoverPadding;
+            var hoverRect = new RoundedRect(new Rect(x - pad, y - pad, size + pad * 2, size + pad * 2), cornerRadius + 2);
+            context.DrawRectangle(null, GraphCanvasTheme.HoverNodeRingPen, hoverRect);
         }
 
         // 2. Node Squircle Card Fill
         IBrush fillBrush = node.Severity switch
         {
-            NodeSeverity.High => RedNodeBrush,
-            NodeSeverity.Medium => AmberNodeBrush,
-            _ => BlueNodeBrush
+            NodeSeverity.High => GraphCanvasTheme.HighNodeBrush,
+            NodeSeverity.Medium => GraphCanvasTheme.MediumNodeBrush,
+            _ => GraphCanvasTheme.CleanNodeBrush
         };
 
         var cardRect = new RoundedRect(nodeRect, cornerRadius);
         context.DrawRectangle(fillBrush, null, cardRect);
 
-        // 3. Node Name Text (Placed cleanly UNDERNEATH the node in monospace font)
+        // 3. Node Name Text (Placed cleanly underneath the node in monospace font)
         var nameText = new FormattedText(
             node.Name,
             CultureInfo.InvariantCulture,
             FlowDirection.LeftToRight,
-            MonospaceTypeface,
-            11,
-            node.IsSelected ? Brushes.White : new SolidColorBrush(Color.FromRgb(203, 213, 225))
+            GraphCanvasTheme.MonospaceTypeface,
+            GraphCanvasTheme.NodeLabelFontSize,
+            node.IsSelected ? GraphCanvasTheme.SelectionBrush : GraphCanvasTheme.NodeLabelBrush
         );
 
         double textX = node.X - (nameText.Width / 2.0);
-        double textY = y + size + 7.0;
+        double textY = y + size + GraphCanvasTheme.NodeLabelMarginTop;
         context.DrawText(nameText, new Point(textX, textY));
     }
 }
