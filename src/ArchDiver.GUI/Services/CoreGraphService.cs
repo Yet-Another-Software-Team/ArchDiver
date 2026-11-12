@@ -12,13 +12,21 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ArchDiver.GUI.Services;
 
+public record ClassMetricInfo(
+    string Name,
+    double Lcom,
+    List<string> Attributes,
+    List<MethodResult> Methods
+);
+
 public record CoreAnalysisOutput(
     Graph Graph,
     Dictionary<int, float> SmellPredictions,
     int ScannedFiles,
     string TargetDirectory,
     string ArtifactsDirectory,
-    Dictionary<string, List<MethodResult>> ComponentMethodsByName
+    Dictionary<string, List<MethodResult>> ComponentMethodsByName,
+    Dictionary<string, List<ClassMetricInfo>>? ComponentClassesByName = null
 );
 
 public interface ICoreGraphService
@@ -57,6 +65,7 @@ public class CoreGraphService : ICoreGraphService
 
         int scannedFiles = 0;
         var componentMethodsByName = new Dictionary<string, List<MethodResult>>(StringComparer.OrdinalIgnoreCase);
+        var componentClassesByName = new Dictionary<string, List<ClassMetricInfo>>(StringComparer.OrdinalIgnoreCase);
 
         try
         {
@@ -87,8 +96,19 @@ public class CoreGraphService : ICoreGraphService
                         componentMethodsByName[compKey] = methodList;
                     }
 
+                    if (!componentClassesByName.TryGetValue(compKey, out var classList))
+                    {
+                        classList = new List<ClassMetricInfo>();
+                        componentClassesByName[compKey] = classList;
+                    }
+
                     foreach (var comp in result.Components)
                     {
+                        string className = string.IsNullOrEmpty(comp.Name) || comp.Name == "UnnamedComponent"
+                            ? fileNameWithoutExtension
+                            : comp.Name;
+
+                        classList.Add(new ClassMetricInfo(className, comp.Lcom, comp.Attribute, comp.Methods));
                         methodList.AddRange(comp.Methods);
                     }
                 });
@@ -118,7 +138,7 @@ public class CoreGraphService : ICoreGraphService
             }
 
             progress?.Invoke("Complete", 1.0);
-            return new CoreAnalysisOutput(graph, predictions, scannedFiles, fullPath, tempOutDir, componentMethodsByName);
+            return new CoreAnalysisOutput(graph, predictions, scannedFiles, fullPath, tempOutDir, componentMethodsByName, componentClassesByName);
         }
         catch
         {

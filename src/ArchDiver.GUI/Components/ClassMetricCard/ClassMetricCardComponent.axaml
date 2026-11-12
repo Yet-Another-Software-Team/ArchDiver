@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ArchDiver.GUI.ViewModels"
+             xmlns:components="using:ArchDiver.GUI.Components"
+             x:Class="ArchDiver.GUI.Components.ClassMetricCardComponent"
+             x:DataType="vm:ClassMetricItem">
+    <!-- MUI Class Container Card (Level 1 in hierarchy) -->
+    <Border Background="#1A1A2A" CornerRadius="10" BorderBrush="#2D2D44" BorderThickness="1"
+            BoxShadow="0 2 8 0 #20000000" Margin="0,0,0,10" Padding="12,10">
+        <StackPanel Spacing="10">
+            <!-- Class Header Button (Clickable Accordion) -->
+            <Button Command="{Binding ToggleCommand}"
+                    Background="Transparent" BorderThickness="0" Padding="0"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                    Cursor="Hand">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <!-- Class Tag / Icon -->
+                    <Border Grid.Column="0" Background="#2A2448" CornerRadius="6" Padding="6,2" Margin="0,0,8,0">
+                        <TextBlock Text="CLASS" FontSize="10" FontWeight="Bold" Foreground="#A5B4FC" LetterSpacing="0.5" />
+                    </Border>
+
+                    <!-- Class Name -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="13" Foreground="#FFFFFF"
+                                   FontFamily="JetBrains Mono, Consolas, Courier New, monospace" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <Border Background="#222234" CornerRadius="8" Padding="6,1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding MethodsCount, StringFormat='{}{0} fn'}" FontSize="10" Foreground="#94A3B8" />
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Chevron Icon -->
+                    <TextBlock Grid.Column="2" Text="{Binding ChevronIcon}" FontSize="13" Foreground="#818CF8" VerticalAlignment="Center" Margin="6,0,0,0" />
+                </Grid>
+            </Button>
+
+            <!-- Nested Methods List (Level 2 in hierarchy) -->
+            <StackPanel Spacing="8" IsVisible="{Binding IsExpanded}" Margin="4,4,0,0">
+                <!-- Secondary Info: LCOM & LOC -->
+                <Grid ColumnDefinitions="*,*">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4">
+                        <TextBlock Text="LCOM:" FontSize="10" Foreground="#64748B" />
+                        <TextBlock Text="{Binding Lcom, StringFormat='{}{0:F2}'}" FontSize="10" FontWeight="SemiBold" Foreground="#CBD5E1" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
+                        <TextBlock Text="Total LOC:" FontSize="10" Foreground="#64748B" />
+                        <TextBlock Text="{Binding LinesOfCode}" FontSize="10" FontWeight="SemiBold" Foreground="#CBD5E1" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- When no methods are inside class -->
+                <TextBlock IsVisible="{Binding !Methods.Count}" Text="No method definitions" FontSize="11" Foreground="#64748B" FontStyle="Italic" />
+
+                <!-- Child Methods under this Class -->
+                <ItemsControl ItemsSource="{Binding Methods}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MethodMetricItem">
+                            <components:MethodMetricCardComponent />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -27,6 +27,9 @@ Each UI component has its own dedicated directory pairing its `.axaml` template 
 ```
 src/ArchDiver.GUI/
 ├── Components/
+│   ├── ClassMetricCard/
+│   │   ├── ClassMetricCardComponent.axaml
+│   │   └── ClassMetricCardComponent.axaml.cs
 │   ├── GraphCanvas/
 │   │   ├── GraphCanvasView.axaml
 │   │   └── GraphCanvasView.axaml.cs
@@ -55,15 +58,32 @@ src/ArchDiver.GUI/
     └── GraphCanvasControl.cs
 ```
 
-### Component Breakdown
+## Information Hierarchy: Component ➔ Classes ➔ Methods
 
-- **`Components/Welcome/`**: Material onboarding card with elevated paper surface, directory selection input, and capability chips.
-- **`Components/SummaryDashboard/`**: Executive KPI cards with elevation drop shadows (Total Smells, High Severity Error Red, Medium Warning Amber, Low Info Violet) and action triggers.
-- **`Components/GraphToolbar/`**: Canvas header with layout action buttons (`FORCE`, `CIRCLE`, `RESET`, `TOGGLE SUMMARY`).
-- **`Components/GraphCanvas/`**: Viewport containing [`GraphCanvasControl`](Controls/GraphCanvasControl.cs), floating action button (FAB) zoom controls, and Material status pill.
-- **`Components/NodeInspector/`**: Sidebar inspector displaying detected smell alert card, overall metrics, and constituent method breakdowns.
-- **`Components/MethodMetricCard/`**: Expandable accordion card displaying AST method complexity metrics with access-level chip badges.
-- **`Services/IFolderPickerService.cs`**: Decoupled service abstraction for native folder picking, allowing full testability without window dependencies.
+To support granular architectural inspection, component metrics are organized into a strict domain hierarchy:
+
+1. **Component (Module / Package)**:
+   - High-level architectural boundary, smell evaluations, and aggregated system metrics.
+2. **Classes ([`ClassMetricCardComponent`](Components/ClassMetricCard/ClassMetricCardComponent.axaml))**:
+   - Each component contains its constituent class definitions, displaying class names, LCOM cohesion scores, and total lines of code.
+   - Accordion expand/collapse control (`IsExpanded`) for easy scanning of large subsystems.
+3. **Methods ([`MethodMetricCardComponent`](Components/MethodMetricCard/MethodMetricCardComponent.axaml))**:
+   - Nested underneath their parent class.
+   - Displays access level badges, cyclomatic complexity, parameter list count, and unique local identifiers.
+
+## Robust Probabilistic Node/Edge Selection
+
+To eliminate jankiness, misclicks, and zoom sensitivity, [`GraphCanvasControl`](Controls/GraphCanvasControl.cs) uses a **screen-space Gaussian probability likelihood model**:
+
+- **Zoom Invariance**: All distances are computed in screen coordinates ($P = \text{ScreenPoint}$), ensuring selection remains equally accurate whether zoomed in at 300% or zoomed out at 25%.
+- **Node Likelihood**:
+  - Direct hits on the rounded squircle card yield maximum confidence ($0.90 \le P \le 1.0$).
+  - Proximity clicks fall off smoothly via Gaussian distribution ($\sigma_{node} = 18\text{px}$).
+- **Edge Likelihood**:
+  - Distance from pointer to edge line segment in screen space ($\sigma_{edge} = 10\text{px}$).
+  - Penalty factor applies when clicking near node endpoints, ensuring user intent to select the node strictly takes precedence over incident edges.
+- **Movement Hysteresis**:
+  - A 4-pixel movement threshold is required before dragging commences, preventing accidental node displacement during standard selection clicks.
 
 ## Running the Application
 

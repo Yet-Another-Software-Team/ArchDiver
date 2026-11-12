@@ -4,21 +4,31 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using ArchDiver.GUI.Services;
-using ArchDiver.Shared.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArchDiver.Core.Models;
+using ArchDiver.GUI.Services;
+using ArchDiver.Shared.Models;
 
 namespace ArchDiver.GUI.ViewModels;
 
-public partial class MainWindowViewModel : ViewModelBase
+public partial class MainWindowViewModel : ObservableObject
 {
-    private readonly ICoreGraphService _coreGraphService;
     private readonly IFolderPickerService _folderPickerService;
+    private readonly ICoreGraphService _coreGraphService;
     private Graph? _currentGraph;
 
-    public ObservableCollection<NodeViewModel> Nodes { get; } = new();
-    public ObservableCollection<EdgeViewModel> Edges { get; } = new();
+    [ObservableProperty]
+    private string _statusText = "Ready";
+
+    [ObservableProperty]
+    private double _zoom = 1.0;
+
+    [ObservableProperty]
+    private double _panX = 0.0;
+
+    [ObservableProperty]
+    private double _panY = 0.0;
 
     [ObservableProperty]
     private NodeViewModel? _selectedNode;
@@ -27,57 +37,23 @@ public partial class MainWindowViewModel : ViewModelBase
     private EdgeViewModel? _selectedEdge;
 
     [ObservableProperty]
-    private double _zoom = 1.0;
-
-    [ObservableProperty]
-    private double _panX = 140.0;
-
-    [ObservableProperty]
-    private double _panY = 60.0;
-
-    [ObservableProperty]
-    private bool _showGrid = true;
+    private string _searchFilter = string.Empty;
 
     [ObservableProperty]
     private string _searchText = string.Empty;
 
-    [ObservableProperty]
-    private string _statusText = "Ready";
-
-    // Summary statistics
-    [ObservableProperty]
-    private int _totalSmellsCount = 3;
-
-    [ObservableProperty]
-    private int _highSeverityCount = 1;
-
-    [ObservableProperty]
-    private int _mediumSeverityCount = 1;
-
-    [ObservableProperty]
-    private int _lowSeverityCount = 1;
-
-    [ObservableProperty]
-    private bool _isProjectLoaded = false;
-
-    [ObservableProperty]
-    private bool _isSummaryVisible = true;
-
-    // Edge filtering
     [ObservableProperty]
     private bool _showContainsEdges = true;
 
     [ObservableProperty]
     private bool _showImportsEdges = true;
 
-    // Quick Add Node inputs
     [ObservableProperty]
     private string _newNodeName = string.Empty;
 
     [ObservableProperty]
     private NodeType _newNodeType = NodeType.Component;
 
-    // Quick Add Edge inputs
     [ObservableProperty]
     private NodeViewModel? _newEdgeSource;
 
@@ -85,9 +61,8 @@ public partial class MainWindowViewModel : ViewModelBase
     private NodeViewModel? _newEdgeTarget;
 
     [ObservableProperty]
-    private EdgeType _newEdgeType = EdgeType.ClassImportsClass;
+    private EdgeType _newEdgeType = EdgeType.ComponentContainsClass;
 
-    // Core Pipeline properties
     [ObservableProperty]
     private string _targetDirectory = string.Empty;
 
@@ -98,25 +73,49 @@ public partial class MainWindowViewModel : ViewModelBase
     private double _progressValue;
 
     [ObservableProperty]
-    private string _progressMessage = string.Empty;
+    private string _progressMessage = "Ready";
 
     [ObservableProperty]
     private int _scannedFileCount;
+
+    // View state toggles matching mockup
+    [ObservableProperty]
+    private bool _isSummaryVisible = true;
+
+    [ObservableProperty]
+    private bool _isProjectLoaded;
+
+    // Summary Metric Aggregations
+    [ObservableProperty]
+    private int _totalSmellsCount;
+
+    [ObservableProperty]
+    private int _highSeverityCount;
+
+    [ObservableProperty]
+    private int _mediumSeverityCount;
+
+    [ObservableProperty]
+    private int _lowSeverityCount;
+
+    public ObservableCollection<NodeViewModel> Nodes { get; } = new();
+    public ObservableCollection<EdgeViewModel> Edges { get; } = new();
 
     public int NodeCount => Nodes.Count;
     public int EdgeCount => Edges.Count;
     public bool HasSelectedNode => SelectedNode != null;
 
-    public MainWindowViewModel(ICoreGraphService? coreGraphService = null, IFolderPickerService? folderPickerService = null)
+    public MainWindowViewModel()
+        : this(new DesktopFolderPickerService(), new CoreGraphService())
     {
+    }
+
+    public MainWindowViewModel(IFolderPickerService folderPickerService, ICoreGraphService? coreGraphService = null)
+    {
+        _folderPickerService = folderPickerService;
         _coreGraphService = coreGraphService ?? new CoreGraphService();
-        _folderPickerService = folderPickerService ?? new DesktopFolderPickerService();
 
-        string curDir = Directory.GetCurrentDirectory();
-        TargetDirectory = curDir;
-
-        // Start on splash screen without loading mock data
-        IsProjectLoaded = false;
+        // Default workspace is in ready state (Splash screen displayed)
         StatusText = "Welcome to ArchDiver. Open a project directory to begin analysis.";
     }
 
@@ -146,11 +145,31 @@ public partial class MainWindowViewModel : ViewModelBase
         var main = new NodeViewModel(new Node { Id = 1, Name = "MainAppRuntime", Type = NodeType.Component }, 440, 290, 0.85f);
         main.Severity = NodeSeverity.High;
         main.SmellName = "God Component";
-        main.AverageCyclomaticComplexity = 142;
-        main.UniqueIdentifiersCount = 5;
+
+        var appRuntimeClass = new ClassMetricItem("AppRuntime", 0.12, new[]
+        {
+            new MethodMetricItem("Run", "Public", 85, 24, 12, isExpanded: true),
+            new MethodMetricItem("InitializeKernel", "Private", 32, 8, 5, isExpanded: false),
+            new MethodMetricItem("DispatchLoop", "Internal", 42, 14, 8, isExpanded: false)
+        }, isExpanded: true);
+
+        var pipelineClass = new ClassMetricItem("PipelineCoordinator", 0.28, new[]
+        {
+            new MethodMetricItem("ProcessPipelines", "Public", 65, 18, 9, isExpanded: false),
+            new MethodMetricItem("HandleFailover", "Protected", 25, 6, 3, isExpanded: false)
+        }, isExpanded: false);
+
+        main.SetRealClasses(new[] { appRuntimeClass, pipelineClass });
 
         var add = new NodeViewModel(new Node { Id = 2, Name = "AddStrategy", Type = NodeType.Component }, 530, 160, 0.05f);
         add.Severity = NodeSeverity.Low;
+        add.SetRealClasses(new[]
+        {
+            new ClassMetricItem("AddStrategy", 0.0, new[]
+            {
+                new MethodMetricItem("Execute", "Public", 15, 2, 3, isExpanded: true)
+            })
+        });
 
         var exp = new NodeViewModel(new Node { Id = 3, Name = "ExponentStrategy", Type = NodeType.Component }, 360, 390, 0.10f);
         exp.Severity = NodeSeverity.Low;
@@ -161,6 +180,13 @@ public partial class MainWindowViewModel : ViewModelBase
         var minus = new NodeViewModel(new Node { Id = 5, Name = "MinusStrategy", Type = NodeType.Component }, 530, 390, 0.45f);
         minus.Severity = NodeSeverity.Medium;
         minus.SmellName = "Cyclic Dependency";
+        minus.SetRealClasses(new[]
+        {
+            new ClassMetricItem("MinusStrategy", 0.0, new[]
+            {
+                new MethodMetricItem("Execute", "Public", 15, 2, 3, isExpanded: true)
+            })
+        });
 
         var foo = new NodeViewModel(new Node { Id = 6, Name = "Foo", Type = NodeType.Component }, 620, 290, 0.50f);
         foo.Severity = NodeSeverity.Medium;
@@ -335,7 +361,7 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         _currentGraph = output.Graph;
         ScannedFileCount = output.ScannedFiles;
-        LoadGraph(output.Graph, output.SmellPredictions, output.ComponentMethodsByName);
+        LoadGraph(output.Graph, output.SmellPredictions, output.ComponentMethodsByName, output.ComponentClassesByName);
         IsProjectLoaded = true;
     }
 
@@ -345,7 +371,8 @@ public partial class MainWindowViewModel : ViewModelBase
     public void LoadGraph(
         Graph graph,
         Dictionary<int, float>? smellPredictions = null,
-        Dictionary<string, List<ArchDiver.Core.Models.MethodResult>>? componentMethods = null)
+        Dictionary<string, List<ArchDiver.Core.Models.MethodResult>>? componentMethods = null,
+        Dictionary<string, List<ClassMetricInfo>>? componentClasses = null)
     {
         Nodes.Clear();
         Edges.Clear();
@@ -377,8 +404,27 @@ public partial class MainWindowViewModel : ViewModelBase
 
             var vm = new NodeViewModel(node, 0, 0, smell);
 
-            // Populate real methods if available for this component
-            if (componentMethods != null && componentMethods.TryGetValue(node.Name, out var methodsList) && methodsList.Count > 0)
+            // Populate hierarchical classes if available
+            if (componentClasses != null && componentClasses.TryGetValue(node.Name, out var classList) && classList.Count > 0)
+            {
+                var classItems = classList.Select(c => new ClassMetricItem(
+                    c.Name,
+                    c.Lcom,
+                    c.Methods.Select(m => new MethodMetricItem(
+                        m.Name,
+                        m.AccessLevel,
+                        m.LinesOfCode,
+                        m.CyclomaticComplexity,
+                        m.UniqueLocalIdentifiers > 0 ? m.UniqueLocalIdentifiers : Math.Max(1, m.Params.Count),
+                        isExpanded: false
+                    )),
+                    isExpanded: true
+                )).ToList();
+
+                vm.SetRealClasses(classItems);
+            }
+            // Fallback to flat methods list if classes dictionary is not provided
+            else if (componentMethods != null && componentMethods.TryGetValue(node.Name, out var methodsList) && methodsList.Count > 0)
             {
                 var methodItems = methodsList.Select(m => new MethodMetricItem(
                     m.Name,
@@ -424,20 +470,12 @@ public partial class MainWindowViewModel : ViewModelBase
 
         RecalculateDegrees();
         UpdateSeverityCounts();
-        UpdateEdgeVisibility();
 
-        // Position nodes using Force-Directed layout
-        GraphLayoutEngine.ApplyForceDirectedLayout(Nodes, Edges, 480, 320, 60);
+        // Initial Layout
+        GraphLayoutEngine.ApplyForceDirectedLayout(Nodes, Edges, 600, 450, 45);
 
-        if (Nodes.Count > 0)
-        {
-            // Pick highest severity node to select
-            SelectedNode = Nodes.OrderByDescending(n => n.SmellScore).FirstOrDefault();
-            IsProjectLoaded = true;
-        }
-
-        OnPropertyChanged(nameof(NodeCount));
-        OnPropertyChanged(nameof(EdgeCount));
+        StatusText = $"Loaded architecture graph with {Nodes.Count} components and {Edges.Count} dependencies.";
+        IsProjectLoaded = true;
     }
 
     [RelayCommand]
@@ -447,37 +485,13 @@ public partial class MainWindowViewModel : ViewModelBase
         Edges.Clear();
         SelectedNode = null;
         SelectedEdge = null;
+        _currentGraph = null;
         IsProjectLoaded = false;
-        StatusText = "Ready to open a project";
-    }
-
-    public void RecalculateDegrees()
-    {
-        foreach (var node in Nodes)
-        {
-            node.InDegree = 0;
-            node.OutDegree = 0;
-        }
-
-        foreach (var edge in Edges)
-        {
-            edge.Source.OutDegree++;
-            edge.Target.InDegree++;
-        }
-    }
-
-    public void UpdateSeverityCounts()
-    {
-        HighSeverityCount = Nodes.Count(n => n.Severity == NodeSeverity.High);
-        MediumSeverityCount = Nodes.Count(n => n.Severity == NodeSeverity.Medium);
-        LowSeverityCount = Nodes.Count(n => n.Severity == NodeSeverity.Low && n.HasSmell);
-        TotalSmellsCount = HighSeverityCount + MediumSeverityCount + LowSeverityCount;
-
-        // If no smells found, reflect total analyzed nodes
-        if (TotalSmellsCount == 0 && Nodes.Count > 0)
-        {
-            LowSeverityCount = Nodes.Count;
-        }
+        TotalSmellsCount = 0;
+        HighSeverityCount = 0;
+        MediumSeverityCount = 0;
+        LowSeverityCount = 0;
+        StatusText = "Project closed. Ready to open another repository.";
     }
 
     [RelayCommand]
@@ -486,106 +500,109 @@ public partial class MainWindowViewModel : ViewModelBase
         IsSummaryVisible = !IsSummaryVisible;
     }
 
+    public void RecalculateDegrees()
+    {
+        foreach (var n in Nodes)
+        {
+            n.InDegree = 0;
+            n.OutDegree = 0;
+        }
+
+        foreach (var e in Edges)
+        {
+            e.Source.OutDegree++;
+            e.Target.InDegree++;
+        }
+    }
+
+    private void UpdateSeverityCounts()
+    {
+        TotalSmellsCount = Nodes.Count(n => n.HasSmell);
+        HighSeverityCount = Nodes.Count(n => n.Severity == NodeSeverity.High);
+        MediumSeverityCount = Nodes.Count(n => n.Severity == NodeSeverity.Medium);
+        LowSeverityCount = Nodes.Count(n => n.Severity == NodeSeverity.Low && n.HasSmell);
+    }
+
     [RelayCommand]
     public void RunForceDirectedLayout()
     {
-        GraphLayoutEngine.ApplyForceDirectedLayout(Nodes, Edges, 480, 320, 120);
-        StatusText = "Force-Directed Layout applied.";
+        GraphLayoutEngine.ApplyForceDirectedLayout(Nodes, Edges, 600, 450, 50);
+        StatusText = "Applied Force-Directed Layout.";
     }
 
     [RelayCommand]
     public void RunCircularLayout()
     {
-        GraphLayoutEngine.ApplyCircularLayout(Nodes, 480, 320, 240);
-        StatusText = "Circular Layout applied.";
-    }
-
-    [RelayCommand]
-    public void ZoomIn()
-    {
-        Zoom = Math.Clamp(Zoom * 1.2, 0.25, 3.5);
-    }
-
-    [RelayCommand]
-    public void ZoomOut()
-    {
-        Zoom = Math.Clamp(Zoom / 1.2, 0.25, 3.5);
+        GraphLayoutEngine.ApplyCircularLayout(Nodes, 600, 450, 240);
+        StatusText = "Applied Circular Layout.";
     }
 
     [RelayCommand]
     public void ResetView()
     {
         Zoom = 1.0;
-        PanX = 140.0;
-        PanY = 60.0;
+        PanX = 0;
+        PanY = 0;
+        StatusText = "View reset to default.";
     }
 
     [RelayCommand]
-    public void ClearSelection()
+    public void ZoomIn()
     {
-        SelectedNode = null;
-        SelectedEdge = null;
-        ClearHighlights();
+        Zoom = Math.Min(Zoom * 1.2, 3.5);
     }
 
     [RelayCommand]
+    public void ZoomOut()
+    {
+        Zoom = Math.Max(Zoom / 1.2, 0.25);
+    }
+
     public void AddNode()
     {
         if (string.IsNullOrWhiteSpace(NewNodeName)) return;
 
-        int nextId = Nodes.Count > 0 ? Nodes.Max(n => n.Id) + 1 : 1;
+        int newId = Nodes.Count > 0 ? Nodes.Max(n => n.Id) + 1 : 1;
         var node = new Node
         {
-            Id = nextId,
+            Id = newId,
             Name = NewNodeName.Trim(),
-            Type = NodeType.Component,
-            Features = Array.Empty<double>()
+            Type = NewNodeType,
+            Features = []
         };
 
-        var vm = new NodeViewModel(node, 400 + (Random.Shared.NextDouble() - 0.5) * 100, 300 + (Random.Shared.NextDouble() - 0.5) * 100);
+        var vm = new NodeViewModel(node, 300, 200, 0f);
         Nodes.Add(vm);
         SelectedNode = vm;
         NewNodeName = string.Empty;
-
-        UpdateSeverityCounts();
-        OnPropertyChanged(nameof(NodeCount));
-        StatusText = $"Added node '{vm.Name}' (#{vm.Id}).";
+        StatusText = $"Added node '{vm.Name}'.";
     }
 
-    [RelayCommand]
     public void DeleteSelectedNode()
     {
         if (SelectedNode == null) return;
 
-        var node = SelectedNode;
-        SelectedNode = null;
+        var nodeToRemove = SelectedNode;
+        var connectedEdges = Edges.Where(e => e.Source == nodeToRemove || e.Target == nodeToRemove).ToList();
 
-        var connectedEdges = Edges.Where(e => e.Source == node || e.Target == node).ToList();
         foreach (var edge in connectedEdges)
         {
             Edges.Remove(edge);
         }
 
-        Nodes.Remove(node);
+        Nodes.Remove(nodeToRemove);
+        SelectedNode = null;
         RecalculateDegrees();
         UpdateSeverityCounts();
-
-        OnPropertyChanged(nameof(NodeCount));
-        OnPropertyChanged(nameof(EdgeCount));
-        StatusText = $"Deleted node '{node.Name}' and its {connectedEdges.Count} connected edge(s).";
+        StatusText = $"Deleted node '{nodeToRemove.Name}'.";
     }
 
-    [RelayCommand]
     public void AddEdge()
     {
         if (NewEdgeSource == null || NewEdgeTarget == null || NewEdgeSource == NewEdgeTarget) return;
 
-        bool exists = Edges.Any(e => e.Source == NewEdgeSource && e.Target == NewEdgeTarget && e.Type == NewEdgeType);
-        if (exists)
-        {
-            StatusText = "Edge already exists.";
-            return;
-        }
+        bool exists = Edges.Any(e => e.Source == NewEdgeSource && e.Target == NewEdgeTarget);
+        if (exists) return;
 
         var edge = new Edge
         {
@@ -594,28 +611,20 @@ public partial class MainWindowViewModel : ViewModelBase
             Type = NewEdgeType
         };
 
-        var edgeVm = new EdgeViewModel(edge, NewEdgeSource, NewEdgeTarget);
-        Edges.Add(edgeVm);
-        SelectedEdge = edgeVm;
-
+        var vm = new EdgeViewModel(edge, NewEdgeSource, NewEdgeTarget);
+        Edges.Add(vm);
         RecalculateDegrees();
-        UpdateEdgeVisibility();
-
-        OnPropertyChanged(nameof(EdgeCount));
-        StatusText = $"Added edge {NewEdgeSource.Name} ➔ {NewEdgeTarget.Name} ({NewEdgeType}).";
+        StatusText = $"Added edge '{NewEdgeSource.Name} -> {NewEdgeTarget.Name}'.";
     }
 
-    [RelayCommand]
     public void DeleteSelectedEdge()
     {
         if (SelectedEdge == null) return;
 
-        var edge = SelectedEdge;
+        var edgeToRemove = SelectedEdge;
+        Edges.Remove(edgeToRemove);
         SelectedEdge = null;
-        Edges.Remove(edge);
-
         RecalculateDegrees();
-        OnPropertyChanged(nameof(EdgeCount));
         StatusText = "Deleted selected edge.";
     }
 }

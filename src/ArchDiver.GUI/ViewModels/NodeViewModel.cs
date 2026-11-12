@@ -7,7 +7,6 @@ using ArchDiver.Shared.Models;
 
 namespace ArchDiver.GUI.ViewModels;
 
-
 public partial class NodeViewModel : ObservableObject
 {
     private readonly Node _model;
@@ -57,6 +56,16 @@ public partial class NodeViewModel : ObservableObject
     [ObservableProperty]
     private int _averageCyclomaticComplexity = 0;
 
+    /// <summary>
+    /// Classes contained within this component in hierarchical order.
+    /// </summary>
+    public ObservableCollection<ClassMetricItem> Classes { get; } = new();
+
+    public bool HasClasses => Classes.Count > 0;
+
+    /// <summary>
+    /// Flat collection of all constituent methods across classes (for metrics/convenience).
+    /// </summary>
     public ObservableCollection<MethodMetricItem> Methods { get; } = new();
 
     public bool HasMethods => Methods.Count > 0;
@@ -96,11 +105,44 @@ public partial class NodeViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Populates hierarchical classes and their constituent methods for this component.
+    /// </summary>
+    public void SetRealClasses(IEnumerable<ClassMetricItem> classes)
+    {
+        Classes.Clear();
+        Methods.Clear();
+
+        bool firstClass = true;
+        foreach (var c in classes)
+        {
+            c.IsExpanded = firstClass;
+            firstClass = false;
+            Classes.Add(c);
+
+            bool firstMethod = true;
+            foreach (var m in c.Methods)
+            {
+                m.IsExpanded = firstMethod;
+                firstMethod = false;
+                Methods.Add(m);
+            }
+        }
+
+        RecalculateAverages();
+    }
+
+    /// <summary>
+    /// Populates constituent methods directly, wrapping them in a class representation.
+    /// </summary>
     public void SetRealMethods(IEnumerable<MethodMetricItem> methods)
     {
+        Classes.Clear();
         Methods.Clear();
+
+        var methodList = methods.ToList();
         bool first = true;
-        foreach (var m in methods)
+        foreach (var m in methodList)
         {
             if (first)
             {
@@ -110,6 +152,17 @@ public partial class NodeViewModel : ObservableObject
             Methods.Add(m);
         }
 
+        if (methodList.Count > 0)
+        {
+            var defaultClass = new ClassMetricItem(Name, 0.0, methodList, isExpanded: true);
+            Classes.Add(defaultClass);
+        }
+
+        RecalculateAverages();
+    }
+
+    private void RecalculateAverages()
+    {
         if (Methods.Count > 0)
         {
             AverageCyclomaticComplexity = (int)Math.Round(Methods.Average(m => m.CyclomaticComplexity));
@@ -121,6 +174,8 @@ public partial class NodeViewModel : ObservableObject
             UniqueIdentifiersCount = 0;
         }
 
+        OnPropertyChanged(nameof(Classes));
+        OnPropertyChanged(nameof(HasClasses));
         OnPropertyChanged(nameof(Methods));
         OnPropertyChanged(nameof(HasMethods));
     }
@@ -137,9 +192,9 @@ public partial class NodeViewModel : ObservableObject
 
     public bool ContainsPoint(double px, double py)
     {
-        double dx = px - (X + Width / 2);
-        double dy = py - (Y + Height / 2);
-        double r = Math.Max(Width, Height) / 2;
+        double dx = px - X;
+        double dy = py - Y;
+        double r = Math.Max(Width, Height) / 2.0;
         return (dx * dx + dy * dy) <= (r * r);
     }
 

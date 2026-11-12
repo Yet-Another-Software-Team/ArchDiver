@@ -57,8 +57,10 @@ public class GraphCanvasControl : Control
 
     private static readonly Typeface MonospaceTypeface = new Typeface("JetBrains Mono, Consolas, Roboto Mono, Courier New, monospace");
 
-    // Interaction state
-    private NodeViewModel? _draggedNode;
+    // Interaction state with movement hysteresis
+    private NodeViewModel? _potentialDragNode;
+    private bool _isDraggingNode;
+    private Point _pointerPressScreenPos;
     private Point _dragOffset;
     private bool _isPanning;
     private Point _lastPanPoint;
@@ -200,57 +202,150 @@ public class GraphCanvasControl : Control
         return new Point((pt.X - PanX) / Zoom, (pt.Y - PanY) / Zoom);
     }
 
+    /// <summary>
+    /// Computes the selection probability score of a Node given a pointer position in screen coordinates.
+    /// Uses Gaussian probability likelihood with distance in screen space to remain robust across all zoom levels.
+    /// </summary>
+    public double ComputeNodeProbability(NodeViewModel node, Point screenPt)
+    {
+        double nodeCenterX = node.X * Zoom + PanX;
+        double nodeCenterY = node.Y * Zoom + PanY;
+        double nodeHalf = 24.0 * Zoom; // 48px standard node diameter in graph space
+
+        double left = nodeCenterX - nodeHalf;
+        double right = nodeCenterX + nodeHalf;
+        double top = nodeCenterY - nodeHalf;
+        double bottom = nodeCenterY + nodeHalf;
+
+        // Euclidean distance from pointer to rectangular card boundary in screen coordinates
+        double clampedX = Math.Clamp(screenPt.X, left, right);
+        double clampedY = Math.Clamp(screenPt.Y, top, bottom);
+        double boxDist = Math.Sqrt((screenPt.X - clampedX) * (screenPt.X - clampedX) + (screenPt.Y - clampedY) * (screenPt.Y - clampedY));
+        double centerDist = Math.Sqrt((screenPt.X - nodeCenterX) * (screenPt.X - nodeCenterX) + (screenPt.Y - nodeCenterY) * (screenPt.Y - nodeCenterY));
+
+        // Directly inside the node card: high confidence (0.90 to 1.0, higher closer to center)
+        if (boxDist == 0.0)
+        {
+            double centerRatio = Math.Clamp(centerDist / Math.Max(1.0, nodeHalf), 0.0, 1.0);
+            return 1.0 - 0.10 * centerRatio;
+        }
+
+        // Outside node card: smooth Gaussian probability falloff (sigma = 18px in screen space)
+        const double sigma = 18.0;
+        return 0.88 * Math.Exp(-(boxDist * boxDist) / (2.0 * sigma * sigma));
+    }
+
+    /// <summary>
+    /// Computes the selection probability score of an Edge given a pointer position in screen coordinates.
+    /// Penalizes edge likelihood when the click is near endpoint nodes so clicking nodes takes precedence.
+    /// </summary>
+    public double ComputeEdgeProbability(EdgeViewModel edge, Point screenPt)
+    {
+        if (!edge.IsVisible) return 0.0;
+
+        double sX = edge.Source.X * Zoom + PanX;
+        double sY = edge.Source.Y * Zoom + PanY;
+        double tX = edge.Target.X * Zoom + PanX;
+        double tY = edge.Target.Y * Zoom + PanY;
+
+        Point sPt = new Point(sX, sY);
+        Point tPt = new Point(tX, tY);
+
+        double edgeDist = DistanceToSegment(screenPt, sPt, tPt);
+
+        // Gaussian likelihood with sigma = 10.0 screen pixels and prior weight 0.75
+        const double sigma = 10.0;
+        double prob = 0.75 * Math.Exp(-(edgeDist * edgeDist) / (2.0 * sigma * sigma));
+
+        // Penalize edge if click is close to either endpoint node center
+        double distToSrc = Math.Sqrt((screenPt.X - sX) * (screenPt.X - sX) + (screenPt.Y - sY) * (screenPt.Y - sY));
+        double distToTgt = Math.Sqrt((screenPt.X - tX) * (screenPt.X - tX) + (screenPt.Y - tY) * (screenPt.Y - tY));
+        double minEndDist = Math.Min(distToSrc, distToTgt);
+        double endRadius = 24.0 * Zoom;
+        if (minEndDist < endRadius + 14.0)
+        {
+            double penalty = Math.Clamp((minEndDist - endRadius) / 14.0, 0.05, 1.0);
+            prob *= penalty;
+        }
+
+        return prob;
+    }
+
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
 
         var currentPoint = e.GetCurrentPoint(this);
-        var graphPt = ScreenToGraph(currentPoint.Position);
+        var screenPt = currentPoint.Position;
+        var graphPt = ScreenToGraph(screenPt);
 
         if (currentPoint.Properties.IsLeftButtonPressed)
         {
-            // 1. Check if clicked a node
-            NodeViewModel? hitNode = null;
+            // Probabilistic selection: compute maximum likelihood across all candidate nodes and edges
+            NodeViewModel? bestNode = null;
+            double maxNodeProb = 0.0;
+
             if (Nodes != null)
             {
                 for (int i = Nodes.Count - 1; i >= 0; i--)
                 {
-                    if (Nodes[i].ContainsPoint(graphPt.X, graphPt.Y))
+                    double p = ComputeNodeProbability(Nodes[i], screenPt);
+                    if (p > maxNodeProb)
                     {
-                        hitNode = Nodes[i];
-                        break;
+                        maxNodeProb = p;
+                        bestNode = Nodes[i];
                     }
                 }
             }
 
-            if (hitNode != null)
+            EdgeViewModel? bestEdge = null;
+            double maxEdgeProb = 0.0;
+
+            if (Edges != null)
             {
-                SelectedNode = hitNode;
-                SelectedEdge = null;
-                _draggedNode = hitNode;
-                _dragOffset = new Point(graphPt.X - hitNode.X, graphPt.Y - hitNode.Y);
+                foreach (var edge in Edges)
+                {
+                    double p = ComputeEdgeProbability(edge, screenPt);
+                    if (p > maxEdgeProb)
+                    {
+                        maxEdgeProb = p;
+                        bestEdge = edge;
+                    }
+                }
+            }
+
+            const double SelectionConfidenceCutoff = 0.12;
+
+            if (Math.Max(maxNodeProb, maxEdgeProb) >= SelectionConfidenceCutoff)
+            {
+                if (maxNodeProb >= maxEdgeProb && bestNode != null)
+                {
+                    SelectedNode = bestNode;
+                    SelectedEdge = null;
+                    _potentialDragNode = bestNode;
+                    _pointerPressScreenPos = screenPt;
+                    _isDraggingNode = false;
+                    _dragOffset = new Point(graphPt.X - bestNode.X, graphPt.Y - bestNode.Y);
+                }
+                else if (bestEdge != null)
+                {
+                    SelectedEdge = bestEdge;
+                    SelectedNode = null;
+                    _potentialDragNode = null;
+                }
+
                 e.Pointer.Capture(this);
                 e.Handled = true;
                 InvalidateVisual();
                 return;
             }
 
-            // 2. Check if clicked an edge
-            EdgeViewModel? hitEdge = HitTestEdge(graphPt);
-            if (hitEdge != null)
-            {
-                SelectedEdge = hitEdge;
-                SelectedNode = null;
-                e.Handled = true;
-                InvalidateVisual();
-                return;
-            }
-
-            // 3. Clicked empty background: deselect or pan
+            // Clicked empty background: deselect active element and initiate canvas pan
             SelectedNode = null;
             SelectedEdge = null;
+            _potentialDragNode = null;
             _isPanning = true;
-            _lastPanPoint = currentPoint.Position;
+            _lastPanPoint = screenPt;
             e.Pointer.Capture(this);
             e.Handled = true;
             InvalidateVisual();
@@ -258,7 +353,7 @@ public class GraphCanvasControl : Control
         else if (currentPoint.Properties.IsMiddleButtonPressed || currentPoint.Properties.IsRightButtonPressed)
         {
             _isPanning = true;
-            _lastPanPoint = currentPoint.Position;
+            _lastPanPoint = screenPt;
             e.Pointer.Capture(this);
             e.Handled = true;
         }
@@ -268,38 +363,62 @@ public class GraphCanvasControl : Control
     {
         base.OnPointerMoved(e);
 
-        var pt = e.GetPosition(this);
-        var graphPt = ScreenToGraph(pt);
+        var screenPt = e.GetPosition(this);
+        var graphPt = ScreenToGraph(screenPt);
 
-        if (_draggedNode != null)
+        // Node drag with 4px screen hysteresis to prevent accidental micro-drags during clicks
+        if (_potentialDragNode != null)
         {
-            _draggedNode.X = Math.Round(graphPt.X - _dragOffset.X);
-            _draggedNode.Y = Math.Round(graphPt.Y - _dragOffset.Y);
-            InvalidateVisual();
-            e.Handled = true;
-            return;
+            double dx = screenPt.X - _pointerPressScreenPos.X;
+            double dy = screenPt.Y - _pointerPressScreenPos.Y;
+            if (!_isDraggingNode && (dx * dx + dy * dy) > 16.0)
+            {
+                _isDraggingNode = true;
+            }
+
+            if (_isDraggingNode)
+            {
+                _potentialDragNode.X = Math.Round(graphPt.X - _dragOffset.X);
+                _potentialDragNode.Y = Math.Round(graphPt.Y - _dragOffset.Y);
+                InvalidateVisual();
+                e.Handled = true;
+                return;
+            }
         }
 
         if (_isPanning)
         {
-            PanX += pt.X - _lastPanPoint.X;
-            PanY += pt.Y - _lastPanPoint.Y;
-            _lastPanPoint = pt;
+            PanX += screenPt.X - _lastPanPoint.X;
+            PanY += screenPt.Y - _lastPanPoint.Y;
+            _lastPanPoint = screenPt;
             InvalidateVisual();
             e.Handled = true;
             return;
         }
 
-        // Hover handling
+        // Smooth probabilistic hover handling (evaluates in screen space to prevent edge flicker)
         bool hoverChanged = false;
         if (Nodes != null)
         {
+            NodeViewModel? topHoverNode = null;
+            double topProb = 0.35;
+
             foreach (var n in Nodes)
             {
-                bool hovered = n.ContainsPoint(graphPt.X, graphPt.Y);
-                if (n.IsHovered != hovered)
+                double p = ComputeNodeProbability(n, screenPt);
+                if (p > topProb)
                 {
-                    n.IsHovered = hovered;
+                    topProb = p;
+                    topHoverNode = n;
+                }
+            }
+
+            foreach (var n in Nodes)
+            {
+                bool shouldHover = (n == topHoverNode);
+                if (n.IsHovered != shouldHover)
+                {
+                    n.IsHovered = shouldHover;
                     hoverChanged = true;
                 }
             }
@@ -312,9 +431,10 @@ public class GraphCanvasControl : Control
     {
         base.OnPointerReleased(e);
 
-        if (_draggedNode != null || _isPanning)
+        if (_potentialDragNode != null || _isPanning)
         {
-            _draggedNode = null;
+            _potentialDragNode = null;
+            _isDraggingNode = false;
             _isPanning = false;
             e.Pointer.Capture(null);
             e.Handled = true;
@@ -339,23 +459,6 @@ public class GraphCanvasControl : Control
             InvalidateVisual();
             e.Handled = true;
         }
-    }
-
-    private EdgeViewModel? HitTestEdge(Point pt)
-    {
-        if (Edges == null) return null;
-
-        foreach (var edge in Edges)
-        {
-            if (!edge.IsVisible) continue;
-
-            double dist = DistanceToSegment(pt, new Point(edge.Source.X, edge.Source.Y), new Point(edge.Target.X, edge.Target.Y));
-            if (dist < 8.0)
-            {
-                return edge;
-            }
-        }
-        return null;
     }
 
     private static double DistanceToSegment(Point p, Point v, Point w)
@@ -518,11 +621,12 @@ public class GraphCanvasControl : Control
             CultureInfo.InvariantCulture,
             FlowDirection.LeftToRight,
             MonospaceTypeface,
-            12.5,
-            Brushes.White);
+            11,
+            node.IsSelected ? Brushes.White : new SolidColorBrush(Color.FromRgb(203, 213, 225))
+        );
 
-        double labelX = node.X - nameText.Width / 2.0;
-        double labelY = node.Y + size / 2.0 + 7.0;
-        context.DrawText(nameText, new Point(labelX, labelY));
+        double textX = node.X - (nameText.Width / 2.0);
+        double textY = y + size + 7.0;
+        context.DrawText(nameText, new Point(textX, textY));
     }
 }

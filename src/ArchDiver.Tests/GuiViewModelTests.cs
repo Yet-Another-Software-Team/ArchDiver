@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
 using ArchDiver.Core.Models;
+using ArchDiver.GUI.Controls;
 using ArchDiver.GUI.Services;
 using ArchDiver.GUI.ViewModels;
 using ArchDiver.Shared.Models;
@@ -409,6 +411,128 @@ public class GuiViewModelTests
         await vm.BrowseFolderCommand.ExecuteAsync(null);
 
         Assert.Equal(initial, vm.TargetDirectory);
+    }
+
+    #endregion
+
+    #region Use Case 9: Information Hierarchy (Component -> Classes -> Methods)
+
+    [Fact]
+    public void UseCase_InspectComponent_PresentsHierarchicalClassesAndMethods()
+    {
+        // Given a component containing multiple classes, each with constituent methods
+        var node = new Node { Id = 1, Name = "PaymentSubsystem", Type = NodeType.Component };
+        var nodeVm = new NodeViewModel(node);
+
+        var class1 = new ClassMetricItem("PaymentGateway", 0.15, new[]
+        {
+            new MethodMetricItem("ChargeCard", "Public", 50, 7, 6),
+            new MethodMetricItem("VerifyToken", "Private", 20, 3, 3)
+        });
+
+        var class2 = new ClassMetricItem("TransactionLedger", 0.05, new[]
+        {
+            new MethodMetricItem("RecordEntry", "Public", 30, 4, 4)
+        });
+
+        nodeVm.SetRealClasses(new[] { class1, class2 });
+
+        // Component has hierarchical classes
+        Assert.True(nodeVm.HasClasses);
+        Assert.Equal(2, nodeVm.Classes.Count);
+        Assert.True(nodeVm.HasMethods);
+        Assert.Equal(3, nodeVm.Methods.Count);
+
+        // Methods are nested under their respective classes
+        Assert.Equal("PaymentGateway", nodeVm.Classes[0].Name);
+        Assert.Equal(2, nodeVm.Classes[0].MethodsCount);
+        Assert.Equal(70, nodeVm.Classes[0].LinesOfCode); // 50 + 20
+        Assert.Equal(5, nodeVm.Classes[0].CyclomaticComplexity); // (7 + 3) / 2
+
+        Assert.Equal("TransactionLedger", nodeVm.Classes[1].Name);
+        Assert.Equal(1, nodeVm.Classes[1].MethodsCount);
+        Assert.Equal(30, nodeVm.Classes[1].LinesOfCode);
+
+        // Overall component averages aggregate across all classes
+        Assert.Equal(13, nodeVm.UniqueIdentifiersCount); // 6 + 3 + 4
+        Assert.Equal(5, nodeVm.AverageCyclomaticComplexity); // (7 + 3 + 4) / 3 = 4.67 -> 5
+    }
+
+    [Fact]
+    public void UseCase_ClassMetricItem_AccordionTogglingExpandsAndCollapsesMethods()
+    {
+        var classItem = new ClassMetricItem("OrderProcessor", 0.2, new[]
+        {
+            new MethodMetricItem("ProcessOrder", "Public", 40, 5, 4)
+        }, isExpanded: true);
+
+        Assert.True(classItem.IsExpanded);
+        Assert.Equal("▼", classItem.ChevronIcon);
+
+        classItem.ToggleCommand.Execute(null);
+
+        Assert.False(classItem.IsExpanded);
+        Assert.Equal("▶", classItem.ChevronIcon);
+    }
+
+    #endregion
+
+    #region Use Case 10: Robust Probabilistic Node and Edge Selection
+
+    [Fact]
+    public void UseCase_ProbabilisticSelection_DirectCenterHitYieldsHighestConfidence()
+    {
+        var control = new GraphCanvasControl { Zoom = 1.0, PanX = 0, PanY = 0 };
+        var node = new NodeViewModel(new Node { Id = 1, Name = "NodeA" }, x: 100, y: 100);
+
+        // Click directly at the node center (100, 100)
+        double centerProb = control.ComputeNodeProbability(node, new Point(100, 100));
+
+        // Click near the border (120, 100) -> inside the 48px box (radius 24)
+        double innerProb = control.ComputeNodeProbability(node, new Point(120, 100));
+
+        // Direct center hit has maximum confidence (~1.0)
+        Assert.True(centerProb >= 0.98);
+        Assert.True(centerProb > innerProb);
+        Assert.True(innerProb >= 0.90);
+    }
+
+    [Fact]
+    public void UseCase_ProbabilisticSelection_ProximityDecaysWithGaussianFalloff()
+    {
+        var control = new GraphCanvasControl { Zoom = 1.0, PanX = 0, PanY = 0 };
+        var node = new NodeViewModel(new Node { Id = 1, Name = "NodeA" }, x: 100, y: 100);
+
+        // Inside node border (radius = 24, so 120 is inside, 130 is 6px outside)
+        double probAt6px = control.ComputeNodeProbability(node, new Point(130, 100));
+        // 20px outside
+        double probAt20px = control.ComputeNodeProbability(node, new Point(144, 100));
+        // 100px away
+        double probAt100px = control.ComputeNodeProbability(node, new Point(224, 100));
+
+        Assert.True(probAt6px > probAt20px);
+        Assert.True(probAt20px > probAt100px);
+        Assert.True(probAt6px >= 0.70); // Remains easily selectable near the border
+        Assert.True(probAt100px < 0.01); // Effectively zero likelihood far away
+    }
+
+    [Fact]
+    public void UseCase_ProbabilisticSelection_NodeTakesPrecedenceOverIncidentEdgeNearEndpoint()
+    {
+        var control = new GraphCanvasControl { Zoom = 1.0, PanX = 0, PanY = 0 };
+        var src = new NodeViewModel(new Node { Id = 1, Name = "NodeA" }, x: 100, y: 100);
+        var tgt = new NodeViewModel(new Node { Id = 2, Name = "NodeB" }, x: 300, y: 100);
+        var edge = new EdgeViewModel(new Edge { SourceId = 1, TargetId = 2 }, src, tgt);
+
+        // Click 10px from source node along the edge line: (110, 100)
+        // This is inside the source node!
+        double nodeProb = control.ComputeNodeProbability(src, new Point(110, 100));
+        double edgeProb = control.ComputeEdgeProbability(edge, new Point(110, 100));
+
+        // Node must strictly win over the edge near the endpoint
+        Assert.True(nodeProb > edgeProb);
+        Assert.True(nodeProb >= 0.90);
+        Assert.True(edgeProb < 0.40);
     }
 
     #endregion
