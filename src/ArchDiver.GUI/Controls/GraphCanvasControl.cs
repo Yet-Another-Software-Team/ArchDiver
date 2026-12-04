@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
@@ -36,6 +37,9 @@ public class GraphCanvasControl : Control
 
     public static readonly StyledProperty<bool> ShowGridProperty =
         AvaloniaProperty.Register<GraphCanvasControl, bool>(nameof(ShowGrid), defaultValue: true);
+
+    private readonly HashSet<NodeViewModel> _hookedNodes = new();
+    private readonly HashSet<EdgeViewModel> _hookedEdges = new();
 
     // Interaction state with movement hysteresis
     private NodeViewModel? _potentialDragNode;
@@ -119,6 +123,8 @@ public class GraphCanvasControl : Control
         {
             if (change.OldValue is INotifyCollectionChanged oldColl)
                 oldColl.CollectionChanged -= OnNodesCollectionChanged;
+            UnhookAllNodes();
+
             if (change.NewValue is INotifyCollectionChanged newColl)
                 newColl.CollectionChanged += OnNodesCollectionChanged;
 
@@ -128,6 +134,8 @@ public class GraphCanvasControl : Control
         {
             if (change.OldValue is INotifyCollectionChanged oldColl)
                 oldColl.CollectionChanged -= OnEdgesCollectionChanged;
+            UnhookAllEdges();
+
             if (change.NewValue is INotifyCollectionChanged newColl)
                 newColl.CollectionChanged += OnEdgesCollectionChanged;
 
@@ -135,14 +143,58 @@ public class GraphCanvasControl : Control
         }
     }
 
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        HookNodeEvents();
+        HookEdgeEvents();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        UnhookAllNodes();
+        UnhookAllEdges();
+    }
+
     private void OnNodesCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        if (e.Action == NotifyCollectionChangedAction.Reset)
+        {
+            UnhookAllNodes();
+        }
+        else if (e.OldItems != null)
+        {
+            foreach (var item in e.OldItems)
+            {
+                if (item is NodeViewModel oldNode && _hookedNodes.Remove(oldNode))
+                {
+                    oldNode.PropertyChanged -= OnNodeItemPropertyChanged;
+                }
+            }
+        }
+
         HookNodeEvents();
         InvalidateVisual();
     }
 
     private void OnEdgesCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        if (e.Action == NotifyCollectionChangedAction.Reset)
+        {
+            UnhookAllEdges();
+        }
+        else if (e.OldItems != null)
+        {
+            foreach (var item in e.OldItems)
+            {
+                if (item is EdgeViewModel oldEdge && _hookedEdges.Remove(oldEdge))
+                {
+                    oldEdge.PropertyChanged -= OnEdgeItemPropertyChanged;
+                }
+            }
+        }
+
         HookEdgeEvents();
         InvalidateVisual();
     }
@@ -152,8 +204,10 @@ public class GraphCanvasControl : Control
         if (Nodes == null) return;
         foreach (var node in Nodes)
         {
-            node.PropertyChanged -= OnNodeItemPropertyChanged;
-            node.PropertyChanged += OnNodeItemPropertyChanged;
+            if (_hookedNodes.Add(node))
+            {
+                node.PropertyChanged += OnNodeItemPropertyChanged;
+            }
         }
     }
 
@@ -162,9 +216,29 @@ public class GraphCanvasControl : Control
         if (Edges == null) return;
         foreach (var edge in Edges)
         {
-            edge.PropertyChanged -= OnEdgeItemPropertyChanged;
-            edge.PropertyChanged += OnEdgeItemPropertyChanged;
+            if (_hookedEdges.Add(edge))
+            {
+                edge.PropertyChanged += OnEdgeItemPropertyChanged;
+            }
         }
+    }
+
+    private void UnhookAllNodes()
+    {
+        foreach (var node in _hookedNodes)
+        {
+            node.PropertyChanged -= OnNodeItemPropertyChanged;
+        }
+        _hookedNodes.Clear();
+    }
+
+    private void UnhookAllEdges()
+    {
+        foreach (var edge in _hookedEdges)
+        {
+            edge.PropertyChanged -= OnEdgeItemPropertyChanged;
+        }
+        _hookedEdges.Clear();
     }
 
     private void OnNodeItemPropertyChanged(object? sender, PropertyChangedEventArgs e)

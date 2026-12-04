@@ -536,4 +536,101 @@ public class GuiViewModelTests
     }
 
     #endregion
+
+    #region Use Case 11: Selection Synchronization, Edge Type Filtering & Path Disambiguation
+
+    [Fact]
+    public void UseCase_SelectionState_SynchronizesIsSelectedAcrossNodesAndEdges()
+    {
+        var vm = new MainWindowViewModel();
+        vm.LoadGraph(CreateSampleArchitectureGraph());
+
+        var node1 = vm.Nodes[0];
+        var node2 = vm.Nodes[1];
+        var edge1 = vm.Edges[0];
+
+        vm.SelectedNode = node1;
+        Assert.True(node1.IsSelected);
+        Assert.False(node2.IsSelected);
+
+        vm.SelectedNode = node2;
+        Assert.False(node1.IsSelected);
+        Assert.True(node2.IsSelected);
+
+        vm.SelectedEdge = edge1;
+        Assert.False(node2.IsSelected);
+        Assert.True(edge1.IsSelected);
+
+        vm.SelectedEdge = null;
+        Assert.False(edge1.IsSelected);
+    }
+
+    [Fact]
+    public void UseCase_FilterDependencies_PreservesAndTogglesLiftedImportEdges()
+    {
+        var vm = new MainWindowViewModel();
+        var graph = new Graph();
+        graph.Nodes.Add(new Node { Id = 1, Name = "Billing", Type = NodeType.Component });
+        graph.Nodes.Add(new Node { Id = 2, Name = "Payments", Type = NodeType.Component });
+        graph.Nodes.Add(new Node { Id = 3, Name = "InvoiceService", Type = NodeType.Class });
+        graph.Nodes.Add(new Node { Id = 4, Name = "CardProcessor", Type = NodeType.Class });
+        graph.Edges.Add(new Edge { SourceId = 1, TargetId = 3, Type = EdgeType.ComponentContainsClass });
+        graph.Edges.Add(new Edge { SourceId = 2, TargetId = 4, Type = EdgeType.ComponentContainsClass });
+        graph.Edges.Add(new Edge { SourceId = 3, TargetId = 4, Type = EdgeType.ClassImportsClass });
+
+        vm.LoadGraph(graph);
+
+        var liftedImport = Assert.Single(vm.Edges);
+        Assert.Equal(EdgeType.ClassImportsClass, liftedImport.Type);
+        Assert.True(liftedImport.IsVisible);
+
+        vm.ShowImportsEdges = false;
+        Assert.False(liftedImport.IsVisible);
+
+        vm.ShowImportsEdges = true;
+        Assert.True(liftedImport.IsVisible);
+    }
+
+    [Fact]
+    public void UseCase_AnalyzeCodebase_DisambiguatesDuplicateLeafDirectoryNamesAndCleansUpTempDir()
+    {
+        string tempProject = Path.Combine(Path.GetTempPath(), "archdiver_dup_leaf_test_" + Guid.NewGuid().ToString("N"));
+        string dirA = Path.Combine(tempProject, "FeatureA", "Models");
+        string dirB = Path.Combine(tempProject, "FeatureB", "Models");
+        Directory.CreateDirectory(dirA);
+        Directory.CreateDirectory(dirB);
+
+        try
+        {
+            File.WriteAllText(Path.Combine(dirA, "OrderModel.cs"), "namespace FeatureA.Models { public class OrderModel { public void Save() {} } }");
+            File.WriteAllText(Path.Combine(dirB, "CustomerModel.cs"), "namespace FeatureB.Models { public class CustomerModel { public void Load() {} } }");
+
+            var beforeTempDirs = Directory.GetDirectories(Path.GetTempPath(), "archdiver_gui_*").ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var service = new CoreGraphService();
+            var output = service.AnalyzeDirectory(tempProject);
+
+            var afterTempDirs = Directory.GetDirectories(Path.GetTempPath(), "archdiver_gui_*").ToHashSet(StringComparer.OrdinalIgnoreCase);
+            Assert.Empty(afterTempDirs.Except(beforeTempDirs));
+
+            var vm = new MainWindowViewModel();
+            vm.LoadFromCoreOutput(output);
+
+            var modelNodes = vm.Nodes.Where(n => n.Name == "Models").ToList();
+            Assert.Equal(2, modelNodes.Count);
+
+            var classSets = modelNodes.Select(n => n.Classes.Select(c => c.Name).ToList()).ToList();
+            Assert.Contains(classSets, s => s.Count == 1 && s[0] == "OrderModel");
+            Assert.Contains(classSets, s => s.Count == 1 && s[0] == "CustomerModel");
+        }
+        finally
+        {
+            if (Directory.Exists(tempProject))
+            {
+                Directory.Delete(tempProject, true);
+            }
+        }
+    }
+
+    #endregion
 }

@@ -1,4 +1,9 @@
+using System;
+using System.IO;
 using System.Linq;
+using ArchDiver.Core.Abstractions;
+using ArchDiver.Core.Infrastructure;
+using ArchDiver.Core.Models;
 using ArchDiver.Parser.Abstractions;
 using ArchDiver.Parser.Infrastructure;
 using ArchDiver.Parser.Languages;
@@ -33,7 +38,7 @@ using System;
 namespace Test {
     class PaymentGateway {
         private int _transactionCounter;
-        public void AuthorizePayment() { _transactionCounter = 1; }
+        public void AuthorizePayment(int amount) { _transactionCounter = amount; }
         public void CaptureFunds() { Console.WriteLine(_transactionCounter); }
     }
 }";
@@ -48,11 +53,11 @@ namespace Test {
         Assert.Contains("CaptureFunds", comp.Methods.Select(m => m.Name));
         Assert.Contains("_transactionCounter", comp.Attribute);
 
-        // Real method metrics are computed from AST structure
+        // Straight-line methods with modifiers and parameters must have CC == 1 (no substring false positives)
         Assert.All(comp.Methods, m =>
         {
             Assert.True(m.LinesOfCode >= 1);
-            Assert.True(m.CyclomaticComplexity >= 1);
+            Assert.Equal(1, m.CyclomaticComplexity);
             Assert.Equal("Public", m.AccessLevel);
         });
     }
@@ -84,10 +89,66 @@ def verify_token():
         var digestFunc = comp.Methods.First(m => m.Name == "_compute_digest");
         Assert.Equal("Private", digestFunc.AccessLevel);
         Assert.True(digestFunc.LinesOfCode >= 3);
-        Assert.True(digestFunc.CyclomaticComplexity >= 2); // 'if' statement adds decision branch
+        Assert.Equal(2, digestFunc.CyclomaticComplexity); // 1 base + 1 'if' statement
         Assert.Equal(2, digestFunc.Params.Count);
 
         var verifyFunc = comp.Methods.First(m => m.Name == "verify_token");
         Assert.Equal("Public", verifyFunc.AccessLevel);
+        Assert.Equal(1, verifyFunc.CyclomaticComplexity);
+    }
+
+    [Fact]
+    public void UseCase_ParsePythonClass_ExtractsSelfAttributesFromMethods()
+    {
+        var engine = new ParserEngine(_registry, NullLoggerFactory.Instance);
+        var sourceCode = @"
+class SessionManager:
+    def __init__(self, timeout):
+        self.timeout = timeout
+        self.active_sessions = []
+
+    def count(self):
+        return len(self.active_sessions)
+";
+        var result = engine.Analyze(sourceCode, "session_manager.py");
+
+        Assert.Single(result.Components);
+        var comp = result.Components[0];
+        Assert.Equal("SessionManager", comp.Name);
+        Assert.Contains("timeout", comp.Attribute);
+        Assert.Contains("active_sessions", comp.Attribute);
+    }
+
+    [Fact]
+    public void UseCase_TomlExporter_ImplementsIExporterAndDisambiguatesDuplicateComponentNames()
+    {
+        var exporter = new TomlExporter();
+        Assert.IsAssignableFrom<IExporter>(exporter);
+
+        string tempDir = Path.Combine(Path.GetTempPath(), "archdiver_toml_test_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var fileA = new FileAnalysisResult
+            {
+                Components = [new ComponentResult { Name = "GlobalModule" }]
+            };
+            var fileB = new FileAnalysisResult
+            {
+                Components = [new ComponentResult { Name = "GlobalModule" }]
+            };
+
+            exporter.Export(fileA, tempDir, "auth");
+            exporter.Export(fileB, tempDir, "utils");
+
+            Assert.True(File.Exists(Path.Combine(tempDir, "auth.GlobalModule.toml")));
+            Assert.True(File.Exists(Path.Combine(tempDir, "utils.GlobalModule.toml")));
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, true);
+            }
+        }
     }
 }

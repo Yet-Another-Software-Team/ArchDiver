@@ -4,6 +4,8 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ArchDiver.Core.Models;
@@ -220,14 +222,25 @@ public partial class MainWindowViewModel : ObservableObject
         SelectedNode = main;
     }
 
-    partial void OnSelectedNodeChanged(NodeViewModel? value)
+    partial void OnSelectedNodeChanged(NodeViewModel? oldValue, NodeViewModel? newValue)
     {
+        if (oldValue != null)
+        {
+            oldValue.IsSelected = false;
+        }
+
+        if (newValue != null)
+        {
+            newValue.IsSelected = true;
+        }
+
         OnPropertyChanged(nameof(HasSelectedNode));
-        if (value != null)
+
+        if (newValue != null)
         {
             SelectedEdge = null;
-            UpdateHighlights(value);
-            StatusText = $"Selected Node: {value.Name} • {value.Severity} Severity ({value.SmellName})";
+            UpdateHighlights(newValue);
+            StatusText = $"Selected Node: {newValue.Name} • {newValue.Severity} Severity ({newValue.SmellName})";
         }
         else if (SelectedEdge == null)
         {
@@ -236,15 +249,25 @@ public partial class MainWindowViewModel : ObservableObject
         }
     }
 
-    partial void OnSelectedEdgeChanged(EdgeViewModel? value)
+    partial void OnSelectedEdgeChanged(EdgeViewModel? oldValue, EdgeViewModel? newValue)
     {
-        if (value != null)
+        if (oldValue != null)
         {
+            oldValue.IsSelected = false;
+        }
+
+        if (newValue != null)
+        {
+            newValue.IsSelected = true;
             SelectedNode = null;
             ClearHighlights();
-            value.Source.IsHighlighted = true;
-            value.Target.IsHighlighted = true;
-            StatusText = $"Selected Edge: {value.Source.Name} ➔ {value.Target.Name}";
+            newValue.Source.IsHighlighted = true;
+            newValue.Target.IsHighlighted = true;
+            StatusText = $"Selected Edge: {newValue.Source.Name} ➔ {newValue.Target.Name}";
+        }
+        else if (SelectedNode == null)
+        {
+            ClearHighlights();
         }
     }
 
@@ -312,6 +335,22 @@ public partial class MainWindowViewModel : ObservableObject
         foreach (var edge in Edges) edge.IsHighlighted = false;
     }
 
+    private void ReportProgress(string message, double progress)
+    {
+        if (Application.Current != null && !Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                ProgressMessage = message;
+                ProgressValue = progress;
+            });
+            return;
+        }
+
+        ProgressMessage = message;
+        ProgressValue = progress;
+    }
+
     /// <summary>
     /// Executes the ArchDiver Core analysis pipeline on the selected target directory
     /// and populates the graph visualization with the Core module's output.
@@ -333,11 +372,7 @@ public partial class MainWindowViewModel : ObservableObject
         try
         {
             var output = await Task.Run(() =>
-                _coreGraphService.AnalyzeDirectory(TargetDirectory, (msg, prog) =>
-                {
-                    ProgressMessage = msg;
-                    ProgressValue = prog;
-                }));
+                _coreGraphService.AnalyzeDirectory(TargetDirectory, ReportProgress));
 
             LoadFromCoreOutput(output);
             StatusText = $"Core Analysis Complete: Scanned {output.ScannedFiles} files. Generated {NodeCount} nodes and {EdgeCount} edges.";
@@ -361,7 +396,12 @@ public partial class MainWindowViewModel : ObservableObject
     {
         _currentGraph = output.Graph;
         ScannedFileCount = output.ScannedFiles;
-        LoadGraph(output.Graph, output.SmellPredictions, output.ComponentMethodsByName, output.ComponentClassesByName);
+        LoadGraph(
+            output.Graph,
+            output.SmellPredictions,
+            output.ComponentMethodsByName,
+            output.ComponentClassesByName,
+            output.ComponentClassesByNodeId);
         IsProjectLoaded = true;
     }
 
@@ -371,8 +411,9 @@ public partial class MainWindowViewModel : ObservableObject
     public void LoadGraph(
         Graph graph,
         Dictionary<int, float>? smellPredictions = null,
-        Dictionary<string, List<ArchDiver.Core.Models.MethodResult>>? componentMethods = null,
-        Dictionary<string, List<ClassMetricInfo>>? componentClasses = null)
+        Dictionary<string, List<MethodResult>>? componentMethods = null,
+        Dictionary<string, List<ClassMetricInfo>>? componentClasses = null,
+        Dictionary<int, List<ClassMetricInfo>>? componentClassesByNodeId = null)
     {
         Nodes.Clear();
         Edges.Clear();
@@ -404,10 +445,25 @@ public partial class MainWindowViewModel : ObservableObject
 
             var vm = new NodeViewModel(node, 0, 0, smell);
 
-            // Populate hierarchical classes if available
-            if (componentClasses != null && componentClasses.TryGetValue(node.Name, out var classList) && classList.Count > 0)
+            // Prefer exact node-ID keyed classes (avoids duplicate leaf folder name collisions),
+            // falling back to name-keyed classes or flat methods.
+            List<ClassMetricInfo>? resolvedClasses = null;
+            if (componentClassesByNodeId != null &&
+                componentClassesByNodeId.TryGetValue(node.Id, out var classesById) &&
+                classesById.Count > 0)
             {
-                var classItems = classList.Select(c => new ClassMetricItem(
+                resolvedClasses = classesById;
+            }
+            else if (componentClasses != null &&
+                     componentClasses.TryGetValue(node.Name, out var classesByName) &&
+                     classesByName.Count > 0)
+            {
+                resolvedClasses = classesByName;
+            }
+
+            if (resolvedClasses != null)
+            {
+                var classItems = resolvedClasses.Select(c => new ClassMetricItem(
                     c.Name,
                     c.Lcom,
                     c.Methods.Select(m => new MethodMetricItem(
@@ -423,7 +479,6 @@ public partial class MainWindowViewModel : ObservableObject
 
                 vm.SetRealClasses(classItems);
             }
-            // Fallback to flat methods list if classes dictionary is not provided
             else if (componentMethods != null && componentMethods.TryGetValue(node.Name, out var methodsList) && methodsList.Count > 0)
             {
                 var methodItems = methodsList.Select(m => new MethodMetricItem(
@@ -442,7 +497,7 @@ public partial class MainWindowViewModel : ObservableObject
             Nodes.Add(vm);
         }
 
-        var addedEdgePairs = new HashSet<(int, int)>();
+        var addedEdgeKeys = new HashSet<(int, int, EdgeType)>();
         foreach (var edge in graph.Edges)
         {
             int srcId = edge.SourceId;
@@ -455,19 +510,24 @@ public partial class MainWindowViewModel : ObservableObject
 
             if (srcId != tgtId && nodeMap.TryGetValue(srcId, out var src) && nodeMap.TryGetValue(tgtId, out var tgt))
             {
-                if (addedEdgePairs.Add((srcId, tgtId)))
+                EdgeType projectedType = edge.Type == EdgeType.ClassImportsClass
+                    ? EdgeType.ClassImportsClass
+                    : EdgeType.ComponentContainsComponent;
+
+                if (addedEdgeKeys.Add((srcId, tgtId, projectedType)))
                 {
                     var edgeVm = new EdgeViewModel(new Edge
                     {
                         SourceId = srcId,
                         TargetId = tgtId,
-                        Type = EdgeType.ComponentContainsComponent
+                        Type = projectedType
                     }, src, tgt);
                     Edges.Add(edgeVm);
                 }
             }
         }
 
+        UpdateEdgeVisibility();
         RecalculateDegrees();
         UpdateSeverityCounts();
 

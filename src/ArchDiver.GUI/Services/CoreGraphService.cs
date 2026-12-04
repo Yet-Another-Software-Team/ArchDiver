@@ -26,7 +26,8 @@ public record CoreAnalysisOutput(
     string TargetDirectory,
     string ArtifactsDirectory,
     Dictionary<string, List<MethodResult>> ComponentMethodsByName,
-    Dictionary<string, List<ClassMetricInfo>>? ComponentClassesByName = null
+    Dictionary<string, List<ClassMetricInfo>>? ComponentClassesByName = null,
+    Dictionary<int, List<ClassMetricInfo>>? ComponentClassesByNodeId = null
 );
 
 public interface ICoreGraphService
@@ -38,10 +39,12 @@ public interface ICoreGraphService
 public class CoreGraphService : ICoreGraphService
 {
     private readonly ILoggerFactory _loggerFactory;
+    private readonly ILogger<CoreGraphService> _logger;
 
     public CoreGraphService(ILoggerFactory? loggerFactory = null)
     {
         _loggerFactory = loggerFactory ?? NullLoggerFactory.Instance;
+        _logger = _loggerFactory.CreateLogger<CoreGraphService>();
     }
 
     public CoreAnalysisOutput AnalyzeDirectory(string targetDirectory, Action<string, double>? progress = null)
@@ -51,7 +54,8 @@ public class CoreGraphService : ICoreGraphService
             throw new DirectoryNotFoundException($"Target directory not found: {targetDirectory}");
         }
 
-        string fullPath = Path.GetFullPath(targetDirectory);
+        string fullPath = Path.GetFullPath(targetDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string rootFolderName = Path.GetFileName(fullPath);
         var configManager = new TomlConfigManager();
         string? configPath = configManager.FindConfig(fullPath);
         ProjectConfig config = configPath != null ? configManager.Load(configPath) : configManager.GetDefault();
@@ -66,6 +70,7 @@ public class CoreGraphService : ICoreGraphService
         int scannedFiles = 0;
         var componentMethodsByName = new Dictionary<string, List<MethodResult>>(StringComparer.OrdinalIgnoreCase);
         var componentClassesByName = new Dictionary<string, List<ClassMetricInfo>>(StringComparer.OrdinalIgnoreCase);
+        var classesByRelativeDir = new Dictionary<string, List<ClassMetricInfo>>(StringComparer.OrdinalIgnoreCase);
 
         try
         {
@@ -86,8 +91,9 @@ public class CoreGraphService : ICoreGraphService
                     string fileOutputDir = Path.Combine(tempOutDir, directoryName ?? "");
                     exporter.Export(result, fileOutputDir, fileNameWithoutExtension);
 
+                    string normalizedRelDir = NormalizeRelativeDir(directoryName);
                     string compKey = string.IsNullOrEmpty(directoryName)
-                        ? Path.GetFileName(fullPath)
+                        ? rootFolderName
                         : Path.GetFileName(directoryName);
 
                     if (!componentMethodsByName.TryGetValue(compKey, out var methodList))
@@ -102,13 +108,21 @@ public class CoreGraphService : ICoreGraphService
                         componentClassesByName[compKey] = classList;
                     }
 
+                    if (!classesByRelativeDir.TryGetValue(normalizedRelDir, out var dirClassList))
+                    {
+                        dirClassList = new List<ClassMetricInfo>();
+                        classesByRelativeDir[normalizedRelDir] = dirClassList;
+                    }
+
                     foreach (var comp in result.Components)
                     {
                         string className = string.IsNullOrEmpty(comp.Name) || comp.Name == "UnnamedComponent"
                             ? fileNameWithoutExtension
                             : comp.Name;
 
-                        classList.Add(new ClassMetricInfo(className, comp.Lcom, comp.Attribute, comp.Methods));
+                        var classInfo = new ClassMetricInfo(className, comp.Lcom, comp.Attribute, comp.Methods);
+                        classList.Add(classInfo);
+                        dirClassList.Add(classInfo);
                         methodList.AddRange(comp.Methods);
                     }
                 });
@@ -123,6 +137,10 @@ public class CoreGraphService : ICoreGraphService
             progress?.Invoke("Building code graph from Core module output...", 0.75);
             var graph = pipeline.BuildAndStoreGraph(tempOutDir);
 
+            // Rename synthetic temp root component to the actual target folder name
+            // and map each component node ID to its exact relative directory path to avoid leaf-name collisions.
+            var componentClassesByNodeId = MapComponentClassesByNodeId(graph, tempOutDir, rootFolderName, classesByRelativeDir);
+
             progress?.Invoke("Evaluating architectural smells with Core...", 0.9);
             Dictionary<int, float> predictions = new();
             try
@@ -132,21 +150,32 @@ public class CoreGraphService : ICoreGraphService
                     predictions = pipeline.AnalyzeSmells();
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                // Fallback gracefully if ONNX inference encounters unsupported shape or graph
+                _logger.LogWarning(ex, "ONNX smell inference failed for {TargetDirectory}; falling back to empty smell predictions.", fullPath);
             }
 
             progress?.Invoke("Complete", 1.0);
-            return new CoreAnalysisOutput(graph, predictions, scannedFiles, fullPath, tempOutDir, componentMethodsByName, componentClassesByName);
+            return new CoreAnalysisOutput(
+                graph,
+                predictions,
+                scannedFiles,
+                fullPath,
+                string.Empty,
+                componentMethodsByName,
+                componentClassesByName,
+                componentClassesByNodeId);
         }
-        catch
+        finally
         {
             if (Directory.Exists(tempOutDir))
             {
-                try { Directory.Delete(tempOutDir, true); } catch { }
+                try { Directory.Delete(tempOutDir, true); }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to clean up temporary GUI artifacts directory: {TempDir}", tempOutDir);
+                }
             }
-            throw;
         }
     }
 
@@ -162,9 +191,107 @@ public class CoreGraphService : ICoreGraphService
         var pipeline = new PipelineControlUnit(analysisEngine, pipelineLogger);
 
         var graph = pipeline.BuildAndStoreGraph(artifactsDirectory);
-        var predictions = pipeline.AnalyzeSmells();
+        Dictionary<int, float> predictions = new();
+        try
+        {
+            if (graph.Nodes.Count > 0)
+            {
+                predictions = pipeline.AnalyzeSmells();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "ONNX smell inference failed for artifacts directory {ArtifactsDirectory}.", artifactsDirectory);
+        }
+
         int scannedFiles = Directory.GetFiles(artifactsDirectory, "*.toml", SearchOption.AllDirectories).Length;
 
         return new CoreAnalysisOutput(graph, predictions, scannedFiles, artifactsDirectory, artifactsDirectory, new Dictionary<string, List<MethodResult>>());
+    }
+
+    private static string NormalizeRelativeDir(string? relativeDir)
+    {
+        if (string.IsNullOrWhiteSpace(relativeDir) || relativeDir == ".")
+        {
+            return string.Empty;
+        }
+
+        return relativeDir
+            .Replace('\\', '/')
+            .Trim('/');
+    }
+
+    private static Dictionary<int, List<ClassMetricInfo>> MapComponentClassesByNodeId(
+        Graph graph,
+        string tempOutDir,
+        string rootFolderName,
+        Dictionary<string, List<ClassMetricInfo>> classesByRelativeDir)
+    {
+        var result = new Dictionary<int, List<ClassMetricInfo>>();
+        var compNodes = graph.Nodes.Where(n => n.Type == NodeType.Component).ToDictionary(n => n.Id);
+        if (compNodes.Count == 0)
+        {
+            return result;
+        }
+
+        var childrenByParent = new Dictionary<int, List<int>>();
+        var childIds = new HashSet<int>();
+        foreach (var edge in graph.Edges)
+        {
+            if (edge.Type == EdgeType.ComponentContainsComponent &&
+                compNodes.ContainsKey(edge.SourceId) &&
+                compNodes.ContainsKey(edge.TargetId))
+            {
+                if (!childrenByParent.TryGetValue(edge.SourceId, out var children))
+                {
+                    children = new List<int>();
+                    childrenByParent[edge.SourceId] = children;
+                }
+                children.Add(edge.TargetId);
+                childIds.Add(edge.TargetId);
+            }
+        }
+
+        string tempRootName = Path.GetFileName(tempOutDir);
+        var rootNode = compNodes.Values.FirstOrDefault(n => !childIds.Contains(n.Id))
+            ?? compNodes.Values.FirstOrDefault(n => string.Equals(n.Name, tempRootName, StringComparison.OrdinalIgnoreCase));
+
+        if (rootNode == null)
+        {
+            return result;
+        }
+
+        if (string.Equals(rootNode.Name, tempRootName, StringComparison.OrdinalIgnoreCase) &&
+            !string.IsNullOrWhiteSpace(rootFolderName))
+        {
+            rootNode.Name = rootFolderName;
+        }
+
+        var queue = new Queue<(int NodeId, string RelPath)>();
+        var visited = new HashSet<int> { rootNode.Id };
+        queue.Enqueue((rootNode.Id, string.Empty));
+
+        while (queue.Count > 0)
+        {
+            var (nodeId, relPath) = queue.Dequeue();
+
+            if (classesByRelativeDir.TryGetValue(relPath, out var classes) && classes.Count > 0)
+            {
+                result[nodeId] = classes;
+            }
+
+            if (childrenByParent.TryGetValue(nodeId, out var children))
+            {
+                foreach (int childId in children)
+                {
+                    if (!visited.Add(childId)) continue;
+                    string childName = compNodes[childId].Name;
+                    string childRelPath = string.IsNullOrEmpty(relPath) ? childName : $"{relPath}/{childName}";
+                    queue.Enqueue((childId, childRelPath));
+                }
+            }
+        }
+
+        return result;
     }
 }

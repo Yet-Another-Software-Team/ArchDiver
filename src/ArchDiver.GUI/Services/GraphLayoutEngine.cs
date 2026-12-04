@@ -62,13 +62,29 @@ public static class GraphLayoutEngine
         double temperature = 150.0;
         double cooling = temperature / (iterations + 1);
 
+        // Work on local position buffers to avoid firing PropertyChanged per iteration
+        double[] posX = new double[count];
+        double[] posY = new double[count];
         double[] dx = new double[count];
         double[] dy = new double[count];
 
-        var indexMap = new Dictionary<NodeViewModel, int>();
+        var indexMap = new Dictionary<NodeViewModel, int>(count);
         for (int i = 0; i < count; i++)
         {
+            posX[i] = nodes[i].X;
+            posY[i] = nodes[i].Y;
             indexMap[nodes[i]] = i;
+        }
+
+        // Pre-resolve edge index pairs once outside the simulation loop
+        var edgePairs = new List<(int Src, int Tgt)>(edges.Count);
+        foreach (var edge in edges)
+        {
+            if (indexMap.TryGetValue(edge.Source, out int srcIdx) &&
+                indexMap.TryGetValue(edge.Target, out int tgtIdx))
+            {
+                edgePairs.Add((srcIdx, tgtIdx));
+            }
         }
 
         for (int iter = 0; iter < iterations; iter++)
@@ -81,8 +97,8 @@ public static class GraphLayoutEngine
             {
                 for (int j = i + 1; j < count; j++)
                 {
-                    double deltaX = nodes[i].X - nodes[j].X;
-                    double deltaY = nodes[i].Y - nodes[j].Y;
+                    double deltaX = posX[i] - posX[j];
+                    double deltaY = posY[i] - posY[j];
                     double dist = Math.Sqrt(deltaX * deltaX + deltaY * deltaY);
                     if (dist < 0.01)
                     {
@@ -104,14 +120,10 @@ public static class GraphLayoutEngine
             }
 
             // 2. Attractive forces along edges
-            foreach (var edge in edges)
+            foreach (var (srcIdx, tgtIdx) in edgePairs)
             {
-                if (!indexMap.TryGetValue(edge.Source, out int srcIdx) ||
-                    !indexMap.TryGetValue(edge.Target, out int tgtIdx))
-                    continue;
-
-                double deltaX = edge.Source.X - edge.Target.X;
-                double deltaY = edge.Source.Y - edge.Target.Y;
+                double deltaX = posX[srcIdx] - posX[tgtIdx];
+                double deltaY = posY[srcIdx] - posY[tgtIdx];
                 double dist = Math.Sqrt(deltaX * deltaX + deltaY * deltaY);
                 if (dist < 0.01) continue;
 
@@ -129,8 +141,8 @@ public static class GraphLayoutEngine
             // 3. Gravitational pull toward center
             for (int i = 0; i < count; i++)
             {
-                double deltaX = centerX - nodes[i].X;
-                double deltaY = centerY - nodes[i].Y;
+                double deltaX = centerX - posX[i];
+                double deltaY = centerY - posY[i];
                 double dist = Math.Sqrt(deltaX * deltaX + deltaY * deltaY);
                 if (dist > 1.0)
                 {
@@ -146,12 +158,19 @@ public static class GraphLayoutEngine
                 if (disp > 0.01)
                 {
                     double limited = Math.Min(disp, temperature);
-                    nodes[i].X += (dx[i] / disp) * limited;
-                    nodes[i].Y += (dy[i] / disp) * limited;
+                    posX[i] += (dx[i] / disp) * limited;
+                    posY[i] += (dy[i] / disp) * limited;
                 }
             }
 
             temperature = Math.Max(0.1, temperature - cooling);
+        }
+
+        // Write back final coordinates once
+        for (int i = 0; i < count; i++)
+        {
+            nodes[i].X = posX[i];
+            nodes[i].Y = posY[i];
         }
     }
 }

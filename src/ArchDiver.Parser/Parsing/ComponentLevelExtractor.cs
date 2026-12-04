@@ -9,6 +9,28 @@ namespace ArchDiver.Parser.Parsing;
 
 public class ComponentLevelExtractor(ILanguageProvider provider, ILoggerFactory loggerFactory)
 {
+    private static readonly HashSet<string> DecisionPointNodeTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "if_statement",
+        "elif_clause",
+        "if_clause",
+        "conditional_expression",
+        "ternary_expression",
+        "while_statement",
+        "do_statement",
+        "for_statement",
+        "foreach_statement",
+        "for_each_statement",
+        "enhanced_for_statement",
+        "switch_section",
+        "switch_expression_arm",
+        "switch_block_statement_group",
+        "switch_rule",
+        "case_clause",
+        "catch_clause",
+        "except_clause"
+    };
+
     private readonly ILanguageProvider _provider = provider;
     private readonly ILoggerFactory _loggerFactory = loggerFactory;
 
@@ -102,7 +124,14 @@ public class ComponentLevelExtractor(ILanguageProvider provider, ILoggerFactory 
 
         foreach (var child in node.Children)
         {
-            if (isMethod) continue;
+            if (isMethod)
+            {
+                if (_provider.LanguageId == "Python")
+                {
+                    ExtractPythonFieldsRecursive(child, fields);
+                }
+                continue;
+            }
             ExtractMembers(child, component, fields, methodsWithNodes);
         }
     }
@@ -147,14 +176,7 @@ public class ComponentLevelExtractor(ILanguageProvider provider, ILoggerFactory 
 
     private static int CountDecisionPoints(AstNode node)
     {
-        int count = 0;
-        string t = node.Type.ToLowerInvariant();
-        if (t.Contains("if") || t.Contains("while") || t.Contains("for") ||
-            t.Contains("case") || t.Contains("catch") || t.Contains("conditional") ||
-            t.Contains("elif") || t.Contains("except"))
-        {
-            count++;
-        }
+        int count = DecisionPointNodeTypes.Contains(node.Type) ? 1 : 0;
 
         foreach (var child in node.Children)
         {
@@ -184,6 +206,15 @@ public class ComponentLevelExtractor(ILanguageProvider provider, ILoggerFactory 
         foreach (var child in node.Children)
         {
             CollectIdentifiers(child, identifiers);
+        }
+    }
+
+    private void ExtractPythonFieldsRecursive(AstNode node, HashSet<string> fields)
+    {
+        ExtractPythonFields(node, fields);
+        foreach (var child in node.Children)
+        {
+            ExtractPythonFieldsRecursive(child, fields);
         }
     }
 
