@@ -4,6 +4,7 @@ ArchDiver is an AI-driven codebase analysis tool designed to detect architectura
 
 ## Key Features
 
+- **Desktop GUI (Avalonia UI):** Interactive architecture graph explorer with a summary dashboard and node inspector for component, class, and method metrics.
 - **Interactive CLI:** Real-time feedback with status spinners and progress indicators.
 - **AI-Powered Analysis:** Detects architectural smells using embedded ONNX models.
 - **True Single-File Distribution:** Fully self-contained executable for easy deployment.
@@ -30,8 +31,15 @@ dotnet build ArchDiver.slnx
 dotnet test ArchDiver.slnx
 ```
 
+### Running the GUI
+To launch the cross-platform Avalonia desktop application from the repository root:
+```bash
+dotnet run --project src/ArchDiver.GUI
+```
+Once launched, open a target project directory from the welcome screen to run smell analysis, explore the interactive dependency graph, and inspect component, class, and method metrics. For more details on the GUI architecture, see [src/ArchDiver.GUI/README.md](src/ArchDiver.GUI/README.md).
+
 ### Packaging (True Single-File)
-To create a fully self-contained, single-file executable for Windows (includes runtime and all native dependencies):
+To create a fully self-contained, single-file CLI executable for Windows (includes runtime and all native dependencies):
 ```bash
 dotnet publish src/ArchDiver.Cli/ArchDiver.Cli.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:PublishReadyToRun=true -p:IncludeNativeLibrariesForSelfExtract=true -o ./publish
 ```
@@ -78,6 +86,7 @@ If `[path]` is a directory, `archdiver.toml` will be created inside it.
 
 - `src/ArchDiver.Core`: Core framework containing the microkernel and extraction pipeline.
 - `src/ArchDiver.Cli`: Command-line entry point.
+- `src/ArchDiver.GUI`: Avalonia UI desktop application for interactive graph visualization and inspection (see [GUI README](src/ArchDiver.GUI/README.md)).
 - `src/ArchDiver.Parser`: Tree-sitter based parsing and concept extraction.
 - `src/ArchDiver.SmellAnalyzer`: ONNX-based architectural smell detection.
 - `src/ArchDiver.Shared`: Shared models and graph definitions.
