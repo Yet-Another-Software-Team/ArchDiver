@@ -1,6 +1,6 @@
-# ArchDiver.GUI - Avalonia UI PoC
+# ArchDiver.GUI
 
-This project is a Proof of Concept (PoC) desktop application evaluating **Avalonia UI** for [Issue #12: Explores GUI Framework](https://github.com/Yet-Another-Software-Team/ArchDiver/issues/12).
+Cross-platform desktop application for ArchDiver built with **Avalonia UI**.
 
 ## Core Integration Architecture
 
