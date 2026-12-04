@@ -3,6 +3,7 @@
     <Project Path="src/ArchDiver.Cli/ArchDiver.Cli.csproj" />
     <Project Path="src/ArchDiver.Core/ArchDiver.Core.csproj" />
     <Project Path="src/ArchDiver.GraphConstruction/ArchDiver.GraphConstruction.csproj" />
+    <Project Path="src/ArchDiver.GUI/ArchDiver.GUI.csproj" />
     <Project Path="src/ArchDiver.Parser/ArchDiver.Parser.csproj" />
     <Project Path="src/ArchDiver.Shared/ArchDiver.Shared.csproj" />
     <Project Path="src/ArchDiver.SmellAnalyzer/ArchDiver.SmellAnalyzer.csproj" />

@@ -1,0 +1,138 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Base Window & Font Styling -->
+    <Style Selector="Window">
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilySans}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceWindowBrush}" />
+    </Style>
+
+    <!-- ============================================== -->
+    <!-- MATERIAL UI BUTTON STYLES                      -->
+    <!-- ============================================== -->
+
+    <!-- MUI Contained (Primary Filled) Button -->
+    <Style Selector="Button.mui-contained, Button.accent">
+        <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeBase}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+        <Setter Property="Padding" Value="{StaticResource PaddingButton}" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.mui-contained:pointerover, Button.accent:pointerover">
+        <Setter Property="Background" Value="{DynamicResource PrimaryHoverBrush}" />
+    </Style>
+    <Style Selector="Button.mui-contained:pressed, Button.accent:pressed">
+        <Setter Property="Background" Value="{DynamicResource PrimaryPressedBrush}" />
+    </Style>
+
+    <!-- MUI Outlined Button -->
+    <Style Selector="Button.mui-outlined">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimarySoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderOutlinedBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeMd}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+        <Setter Property="Padding" Value="{StaticResource PaddingButtonOutlined}" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.mui-outlined:pointerover">
+        <Setter Property="Background" Value="{DynamicResource InteractiveOutlinedHoverBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+
+    <!-- MUI Text / Subtle Button -->
+    <Style Selector="Button.mui-text">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeMd}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+        <Setter Property="Padding" Value="{StaticResource PaddingButtonText}" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.mui-text:pointerover">
+        <Setter Property="Background" Value="{DynamicResource InteractivePressedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+
+    <!-- MUI Toolbar / FAB Action Button -->
+    <Style Selector="Button.mui-action">
+        <Setter Property="Background" Value="{DynamicResource InteractiveSubtleBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderButtonBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+        <Setter Property="Padding" Value="{StaticResource PaddingButtonAction}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeMd}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.mui-action:pointerover">
+        <Setter Property="Background" Value="{DynamicResource InteractiveHoverBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+
+    <!-- MUI Floating Action Button (FAB) / Tool Icon Button -->
+    <Style Selector="Button.mui-fab">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusSm}" />
+        <Setter Property="Padding" Value="{StaticResource PaddingButtonFab}" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.mui-fab:pointerover">
+        <Setter Property="Background" Value="{DynamicResource InteractiveFabHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+    </Style>
+
+    <!-- ============================================== -->
+    <!-- INPUT CONTROLS                                 -->
+    <!-- ============================================== -->
+
+    <!-- MUI Outlined TextBox Input -->
+    <Style Selector="TextBox.mui-input">
+        <Setter Property="Background" Value="{DynamicResource SurfaceInputBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextBrightBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+        <Setter Property="Padding" Value="{StaticResource PaddingInput}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeBase}" />
+    </Style>
+    <Style Selector="TextBox.mui-input:focus">
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderFocusBrush}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceInputFocusBrush}" />
+    </Style>
+
+    <!-- ============================================== -->
+    <!-- REUSABLE CONTAINER CARD CLASSES                -->
+    <!-- ============================================== -->
+
+    <Style Selector="Border.card-surface">
+        <Setter Property="Background" Value="{DynamicResource SurfaceCardBrush}" />
+        <Setter Property="CornerRadius" Value="{StaticResource Radius2Xl}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderElevatedBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BoxShadow" Value="{StaticResource ShadowCard}" />
+        <Setter Property="Padding" Value="{StaticResource PaddingCard}" />
+    </Style>
+
+    <Style Selector="Border.card-subtle">
+        <Setter Property="Background" Value="{DynamicResource SurfaceSubCardBrush}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusLg}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBaseBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BoxShadow" Value="{StaticResource ShadowCardAlt}" />
+        <Setter Property="Padding" Value="{StaticResource PaddingSubCard}" />
+    </Style>
+
+</Styles>

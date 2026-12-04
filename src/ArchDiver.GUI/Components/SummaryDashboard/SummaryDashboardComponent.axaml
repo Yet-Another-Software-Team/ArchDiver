@@ -1,0 +1,256 @@
+<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:ArchDiver.GUI.ViewModels"
+    x:Class="ArchDiver.GUI.Components.SummaryDashboardComponent"
+    x:DataType="vm:MainWindowViewModel"
+>
+    <StackPanel Spacing="16" IsVisible="{Binding IsSummaryVisible}">
+        <!-- Top App Bar Row: Title & Action Buttons -->
+        <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+            <StackPanel Grid.Column="0" Spacing="3">
+                <TextBlock
+                    Text="Summary Dashboard"
+                    FontSize="{StaticResource FontSizeTitleLg}"
+                    FontWeight="Bold"
+                    Foreground="{DynamicResource TextPrimaryBrush}"
+                    LetterSpacing="0.4"
+                />
+                <TextBlock
+                    Text="Real-time architectural health and smell metrics"
+                    FontSize="{StaticResource FontSizeBase}"
+                    Foreground="{DynamicResource TextMutedBrush}"
+                />
+            </StackPanel>
+
+            <!-- Top Right: Path Pill & Actions -->
+            <StackPanel
+                Grid.Column="1"
+                Orientation="Horizontal"
+                Spacing="10"
+                VerticalAlignment="Center"
+            >
+                <Border
+                    Background="{DynamicResource SurfaceCardBrush}"
+                    CornerRadius="{StaticResource RadiusMd}"
+                    BorderBrush="{DynamicResource BorderStrongBrush}"
+                    BorderThickness="1"
+                    Padding="{StaticResource PaddingPill}"
+                >
+                    <StackPanel
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        VerticalAlignment="Center"
+                    >
+                        <TextBlock
+                            Text="{Binding TargetDirectory}"
+                            MaxWidth="260"
+                            TextTrimming="CharacterEllipsis"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                            FontSize="{StaticResource FontSizeMd}"
+                            VerticalAlignment="Center"
+                            ToolTip.Tip="{Binding TargetDirectory}"
+                        />
+                        <Button
+                            Command="{Binding BrowseFolderCommand}"
+                            Padding="6,4"
+                            Background="{DynamicResource BadgeBgBrush}"
+                            CornerRadius="{StaticResource RadiusSm}"
+                            ToolTip.Tip="Browse Project Folder"
+                        >
+                            <TextBlock
+                                Text="📁"
+                                FontSize="{StaticResource FontSizeBase}"
+                            />
+                        </Button>
+                    </StackPanel>
+                </Border>
+                <Button
+                    Classes="mui-outlined"
+                    Content="CLOSE PROJECT"
+                    Command="{Binding CloseProjectCommand}"
+                    ToolTip.Tip="Close current project and return to splash screen"
+                />
+                <Button
+                    Classes="mui-contained"
+                    Content="RE-ANALYZE"
+                    Command="{Binding AnalyzeDirectoryCommand}"
+                    IsEnabled="{Binding !IsAnalyzing}"
+                />
+            </StackPanel>
+        </Grid>
+
+        <!-- 4 MUI Metric Cards with Subtle Elevation Shadows -->
+        <Grid ColumnDefinitions="*,14,*,14,*,14,*">
+            <!-- 1. Total Smells Card -->
+            <Border
+                Grid.Column="0"
+                Background="{DynamicResource SurfaceCardBrush}"
+                CornerRadius="{StaticResource Radius2Xl}"
+                BorderBrush="{DynamicResource BorderElevatedBrush}"
+                BorderThickness="1"
+                BoxShadow="{StaticResource ShadowCard}"
+                Padding="{StaticResource PaddingCard}"
+            >
+                <StackPanel Spacing="6">
+                    <TextBlock
+                        Text="TOTAL SMELLS"
+                        FontSize="{StaticResource FontSizeSm}"
+                        Foreground="{DynamicResource TextMutedBrush}"
+                        FontWeight="Bold"
+                        LetterSpacing="0.8"
+                    />
+                    <TextBlock
+                        Text="{Binding TotalSmellsCount}"
+                        FontSize="{StaticResource FontSizeHero}"
+                        FontWeight="Bold"
+                        Foreground="{DynamicResource TextPrimaryBrush}"
+                    />
+                </StackPanel>
+            </Border>
+
+            <!-- 2. High Severity Card (Material Error Red) -->
+            <Border
+                Grid.Column="2"
+                Background="{DynamicResource SeverityHighSurfaceBrush}"
+                CornerRadius="{StaticResource Radius2Xl}"
+                BorderBrush="{DynamicResource SeverityHighBrush}"
+                BorderThickness="1"
+                BoxShadow="{StaticResource ShadowCard}"
+                Padding="{StaticResource PaddingCard}"
+            >
+                <Grid RowDefinitions="Auto,Auto">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                        <TextBlock
+                            Grid.Column="0"
+                            Text="HIGH SEVERITY"
+                            FontSize="{StaticResource FontSizeSm}"
+                            Foreground="{DynamicResource SeverityHighLightBrush}"
+                            FontWeight="Bold"
+                            LetterSpacing="0.8"
+                            VerticalAlignment="Center"
+                        />
+                        <Border
+                            Grid.Column="1"
+                            Width="26"
+                            Height="26"
+                            CornerRadius="13"
+                            Background="{DynamicResource SeverityHighBadgeBrush}"
+                        >
+                            <TextBlock
+                                Text="⚠️"
+                                FontSize="{StaticResource FontSizeBase}"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                            />
+                        </Border>
+                    </Grid>
+                    <TextBlock
+                        Grid.Row="1"
+                        Text="{Binding HighSeverityCount}"
+                        FontSize="{StaticResource FontSizeHero}"
+                        FontWeight="Bold"
+                        Foreground="{DynamicResource TextPrimaryBrush}"
+                        Margin="0,6,0,0"
+                    />
+                </Grid>
+            </Border>
+
+            <!-- 3. Medium Severity Card (Material Warning Amber) -->
+            <Border
+                Grid.Column="4"
+                Background="{DynamicResource SeverityMediumSurfaceBrush}"
+                CornerRadius="{StaticResource Radius2Xl}"
+                BorderBrush="{DynamicResource SeverityMediumBrush}"
+                BorderThickness="1"
+                BoxShadow="{StaticResource ShadowCard}"
+                Padding="{StaticResource PaddingCard}"
+            >
+                <Grid RowDefinitions="Auto,Auto">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                        <TextBlock
+                            Grid.Column="0"
+                            Text="MEDIUM SEVERITY"
+                            FontSize="{StaticResource FontSizeSm}"
+                            Foreground="{DynamicResource SeverityMediumLightBrush}"
+                            FontWeight="Bold"
+                            LetterSpacing="0.8"
+                            VerticalAlignment="Center"
+                        />
+                        <Border
+                            Grid.Column="1"
+                            Width="26"
+                            Height="26"
+                            CornerRadius="13"
+                            Background="{DynamicResource SeverityMediumBadgeBrush}"
+                        >
+                            <TextBlock
+                                Text="❗"
+                                FontSize="{StaticResource FontSizeBase}"
+                                FontWeight="Bold"
+                                Foreground="{DynamicResource SeverityMediumBrush}"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                            />
+                        </Border>
+                    </Grid>
+                    <TextBlock
+                        Grid.Row="1"
+                        Text="{Binding MediumSeverityCount}"
+                        FontSize="{StaticResource FontSizeHero}"
+                        FontWeight="Bold"
+                        Foreground="{DynamicResource TextPrimaryBrush}"
+                        Margin="0,6,0,0"
+                    />
+                </Grid>
+            </Border>
+
+            <!-- 4. Low Severity Card (Material Violet Info) -->
+            <Border
+                Grid.Column="6"
+                Background="{DynamicResource SeverityLowSurfaceBrush}"
+                CornerRadius="{StaticResource Radius2Xl}"
+                BorderBrush="{DynamicResource SeverityLowBrush}"
+                BorderThickness="1"
+                BoxShadow="{StaticResource ShadowCard}"
+                Padding="{StaticResource PaddingCard}"
+            >
+                <Grid RowDefinitions="Auto,Auto">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                        <TextBlock
+                            Grid.Column="0"
+                            Text="LOW SEVERITY"
+                            FontSize="{StaticResource FontSizeSm}"
+                            Foreground="{DynamicResource SeverityLowLightBrush}"
+                            FontWeight="Bold"
+                            LetterSpacing="0.8"
+                            VerticalAlignment="Center"
+                        />
+                        <Border
+                            Grid.Column="1"
+                            Width="26"
+                            Height="26"
+                            CornerRadius="13"
+                            Background="{DynamicResource SeverityLowBadgeBrush}"
+                        >
+                            <TextBlock
+                                Text="ℹ️"
+                                FontSize="{StaticResource FontSizeBase}"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                            />
+                        </Border>
+                    </Grid>
+                    <TextBlock
+                        Grid.Row="1"
+                        Text="{Binding LowSeverityCount}"
+                        FontSize="{StaticResource FontSizeHero}"
+                        FontWeight="Bold"
+                        Foreground="{DynamicResource TextPrimaryBrush}"
+                        Margin="0,6,0,0"
+                    />
+                </Grid>
+            </Border>
+        </Grid>
+    </StackPanel>
+</UserControl>

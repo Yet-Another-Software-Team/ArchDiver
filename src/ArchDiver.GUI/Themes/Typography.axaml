@@ -1,0 +1,21 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Font Families -->
+    <FontFamily x:Key="FontFamilySans">Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif</FontFamily>
+    <FontFamily x:Key="FontFamilyCode">JetBrains Mono, Consolas, Roboto Mono, Courier New, monospace</FontFamily>
+
+    <!-- Font Sizes -->
+    <x:Double x:Key="FontSizeXs">10</x:Double>
+    <x:Double x:Key="FontSizeSm">11</x:Double>
+    <x:Double x:Key="FontSizeMd">12</x:Double>
+    <x:Double x:Key="FontSizeBase">13</x:Double>
+    <x:Double x:Key="FontSizeLg">14</x:Double>
+    <x:Double x:Key="FontSizeXl">15</x:Double>
+    <x:Double x:Key="FontSizeTitleSm">18</x:Double>
+    <x:Double x:Key="FontSizeTitle">20</x:Double>
+    <x:Double x:Key="FontSizeTitleLg">26</x:Double>
+    <x:Double x:Key="FontSizeHero">32</x:Double>
+    <x:Double x:Key="FontSizeBrand">38</x:Double>
+
+</ResourceDictionary>

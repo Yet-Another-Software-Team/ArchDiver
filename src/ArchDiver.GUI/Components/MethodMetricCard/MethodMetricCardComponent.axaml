@@ -1,0 +1,125 @@
+<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:ArchDiver.GUI.ViewModels"
+    x:Class="ArchDiver.GUI.Components.MethodMetricCardComponent"
+    x:DataType="vm:MethodMetricItem"
+>
+    <!-- MUI Expansion Card -->
+    <Border
+        Background="{DynamicResource SurfaceSubCardBrush}"
+        CornerRadius="{StaticResource RadiusLg}"
+        BorderBrush="{DynamicResource BorderBaseBrush}"
+        BorderThickness="1"
+        BoxShadow="{StaticResource ShadowCardAlt}"
+        Margin="0,0,0,8"
+        Padding="{StaticResource PaddingSubCard}"
+    >
+        <StackPanel Spacing="10">
+            <!-- Clickable Accordion Header -->
+            <Button
+                Command="{Binding ToggleCommand}"
+                Background="Transparent"
+                BorderThickness="0"
+                Padding="0"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                Cursor="Hand"
+            >
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Text="{Binding Name}"
+                        FontWeight="SemiBold"
+                        FontSize="{StaticResource FontSizeBase}"
+                        Foreground="{DynamicResource TextPrimaryBrush}"
+                        FontFamily="{StaticResource FontFamilyCode}"
+                        VerticalAlignment="Center"
+                        TextTrimming="CharacterEllipsis"
+                    />
+                    <TextBlock
+                        Grid.Column="1"
+                        Text="{Binding ChevronIcon}"
+                        FontSize="{StaticResource FontSizeLg}"
+                        Foreground="{DynamicResource PrimaryLightBrush}"
+                        VerticalAlignment="Center"
+                    />
+                </Grid>
+            </Button>
+
+            <!-- Expanded MUI Details Panel -->
+            <StackPanel Spacing="12" IsVisible="{Binding IsExpanded}">
+                <!-- Access Level Chip -->
+                <StackPanel
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    VerticalAlignment="Center"
+                >
+                    <TextBlock
+                        Text="Access Level:"
+                        FontSize="{StaticResource FontSizeSm}"
+                        Foreground="{DynamicResource TextMutedBrush}"
+                        VerticalAlignment="Center"
+                    />
+                    <Border
+                        Background="{DynamicResource BadgeBgBrush}"
+                        CornerRadius="{StaticResource RadiusXl}"
+                        Padding="10,3"
+                    >
+                        <TextBlock
+                            Text="{Binding AccessLevel}"
+                            FontSize="{StaticResource FontSizeSm}"
+                            Foreground="{DynamicResource PrimarySoftBrush}"
+                            FontWeight="SemiBold"
+                        />
+                    </Border>
+                </StackPanel>
+
+                <!-- Line of code -->
+                <StackPanel Spacing="2">
+                    <TextBlock
+                        Text="&lt; &gt; Line of code"
+                        FontSize="{StaticResource FontSizeSm}"
+                        Foreground="{DynamicResource TextMutedBrush}"
+                    />
+                    <TextBlock
+                        Text="{Binding LinesOfCode}"
+                        FontSize="{StaticResource FontSizeTitleSm}"
+                        FontWeight="Bold"
+                        Foreground="{DynamicResource TextPrimaryBrush}"
+                    />
+                </StackPanel>
+
+                <!-- Cyclomatic Complexity -->
+                <StackPanel Spacing="2">
+                    <TextBlock
+                        Text="&lt; &gt; Cyclomatic Complexity"
+                        FontSize="{StaticResource FontSizeSm}"
+                        Foreground="{DynamicResource TextMutedBrush}"
+                    />
+                    <TextBlock
+                        Text="{Binding CyclomaticComplexity}"
+                        FontSize="{StaticResource FontSizeTitleSm}"
+                        FontWeight="Bold"
+                        Foreground="{DynamicResource TextPrimaryBrush}"
+                    />
+                </StackPanel>
+
+                <!-- Unique Local Identifiers -->
+                <StackPanel Spacing="2">
+                    <TextBlock
+                        Text="&lt; &gt; Unique Local Identifiers"
+                        FontSize="{StaticResource FontSizeSm}"
+                        Foreground="{DynamicResource TextMutedBrush}"
+                    />
+                    <TextBlock
+                        Text="{Binding UniqueLocalIdentifiers}"
+                        FontSize="{StaticResource FontSizeTitleSm}"
+                        FontWeight="Bold"
+                        Foreground="{DynamicResource TextPrimaryBrush}"
+                    />
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

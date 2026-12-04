@@ -20,4 +20,8 @@ public class MethodResult
     public string Name { get; set; } = string.Empty;
     public List<string> Params { get; set; } = [];
     public double Lcom { get; set; }
+    public int LinesOfCode { get; set; } = 1;
+    public int CyclomaticComplexity { get; set; } = 1;
+    public string AccessLevel { get; set; } = "Public";
+    public int UniqueLocalIdentifiers { get; set; } = 0;
 }

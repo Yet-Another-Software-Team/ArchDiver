@@ -1,0 +1,67 @@
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:ArchDiver.GUI.ViewModels"
+    xmlns:components="using:ArchDiver.GUI.Components"
+    x:Class="ArchDiver.GUI.Views.MainWindow"
+    x:DataType="vm:MainWindowViewModel"
+    Title="ArchDiver - Architecture Graph &amp; Smells Explorer"
+    Width="1280"
+    Height="860"
+    MinWidth="960"
+    MinHeight="640"
+    Background="{DynamicResource SurfaceWindowBrush}"
+    WindowStartupLocation="CenterScreen"
+>
+
+    <Grid>
+        <!-- ============================================== -->
+        <!-- 1. SPLASH SCREEN / ONBOARDING COMPONENT       -->
+        <!-- ============================================== -->
+        <components:WelcomeComponent IsVisible="{Binding !IsProjectLoaded}" />
+
+        <!-- ============================================== -->
+        <!-- 2. MAIN DASHBOARD VIEW (WHEN PROJECT IS LOADED) -->
+        <!-- ============================================== -->
+        <Grid
+            IsVisible="{Binding IsProjectLoaded}"
+            RowDefinitions="Auto,*"
+            Margin="24,18,24,18"
+        >
+
+            <!-- TOP SECTION: SUMMARY DASHBOARD -->
+            <components:SummaryDashboardComponent
+                Grid.Row="0"
+                Margin="0,0,0,16"
+            />
+
+            <!-- BOTTOM SECTION: GRAPH TOOLBAR & CANVAS -->
+            <Grid Grid.Row="1" RowDefinitions="Auto,*">
+                <!-- Section Header Bar: Canvas Controls -->
+                <components:GraphToolbarComponent
+                    Grid.Row="0"
+                    Margin="0,0,0,10"
+                />
+
+                <!-- Main Canvas Container Card (Material Elevated Paper) -->
+                <Border
+                    Grid.Row="1"
+                    Background="{DynamicResource SurfaceBaseBrush}"
+                    CornerRadius="{StaticResource RadiusCard}"
+                    BorderBrush="{DynamicResource BorderBaseBrush}"
+                    BorderThickness="1"
+                    BoxShadow="{StaticResource ShadowElevated}"
+                    ClipToBounds="True"
+                >
+                    <Grid ColumnDefinitions="*,Auto">
+                        <!-- Left Canvas Area: Interactive Graph & FAB Controls -->
+                        <components:GraphCanvasView Grid.Column="0" />
+
+                        <!-- Right Detail Inspector Panel -->
+                        <components:NodeInspectorComponent Grid.Column="1" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
