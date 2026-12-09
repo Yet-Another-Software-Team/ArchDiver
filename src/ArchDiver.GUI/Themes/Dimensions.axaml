@@ -1,0 +1,39 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Corner Radii -->
+    <CornerRadius x:Key="RadiusSm">6</CornerRadius>
+    <CornerRadius x:Key="RadiusMd">8</CornerRadius>
+    <CornerRadius x:Key="RadiusLg">10</CornerRadius>
+    <CornerRadius x:Key="RadiusXl">12</CornerRadius>
+    <CornerRadius x:Key="Radius2Xl">14</CornerRadius>
+    <CornerRadius x:Key="RadiusCard">16</CornerRadius>
+    <CornerRadius x:Key="RadiusDialog">18</CornerRadius>
+    <CornerRadius x:Key="RadiusPill">999</CornerRadius>
+
+    <!-- Standard Paddings / Spacings -->
+    <Thickness x:Key="PaddingCard">18,14</Thickness>
+    <Thickness x:Key="PaddingSubCard">14,12</Thickness>
+    <Thickness x:Key="PaddingDialog">44,38</Thickness>
+    <Thickness x:Key="PaddingInput">14,10</Thickness>
+    <Thickness x:Key="PaddingButton">16,9</Thickness>
+    <Thickness x:Key="PaddingButtonOutlined">12,8</Thickness>
+    <Thickness x:Key="PaddingButtonText">10,6</Thickness>
+    <Thickness x:Key="PaddingButtonAction">11,6</Thickness>
+    <Thickness x:Key="PaddingButtonFab">8,6</Thickness>
+    <Thickness x:Key="PaddingBadge">8,2</Thickness>
+    <Thickness x:Key="PaddingChip">12,4</Thickness>
+    <Thickness x:Key="PaddingPill">8,4</Thickness>
+
+    <!-- Box Shadows -->
+    <BoxShadows x:Key="ShadowCard">0 4 14 0 #33000000</BoxShadows>
+    <BoxShadows x:Key="ShadowCardSubtle">0 2 8 0 #20000000</BoxShadows>
+    <BoxShadows x:Key="ShadowCardAlt">0 2 8 0 #22000000</BoxShadows>
+    <BoxShadows x:Key="ShadowElevated">0 8 32 0 #44000000</BoxShadows>
+    <BoxShadows x:Key="ShadowDialog">0 8 32 0 #55000000</BoxShadows>
+    <BoxShadows x:Key="ShadowFloating">0 6 20 0 #55000000</BoxShadows>
+    <BoxShadows x:Key="ShadowStatusBadge">0 4 12 0 #44000000</BoxShadows>
+    <BoxShadows x:Key="ShadowSeverityHighGlow">0 4 12 0 #33EF4444</BoxShadows>
+    <BoxShadows x:Key="ShadowHeroIconGlow">0 4 16 0 #446366F1</BoxShadows>
+
+</ResourceDictionary>

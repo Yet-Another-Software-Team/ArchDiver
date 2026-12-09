@@ -1,0 +1,187 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- ============================================================== -->
+    <!-- TAILWIND 5 CORE COLOR PALETTES (WITH STANDARD SHADES)         -->
+    <!-- 1. Slate   - Neutrals (Surfaces, Borders, Text)               -->
+    <!-- 2. Indigo  - Primary Brand & Interactive                      -->
+    <!-- 3. Red     - High Severity & Errors                           -->
+    <!-- 4. Amber   - Medium Severity & Warnings                       -->
+    <!-- 5. Violet  - Low Severity & Info                              -->
+    <!-- ============================================================== -->
+
+    <!-- 1. SLATE (Neutrals) -->
+    <Color x:Key="ColorWhite">#FFFFFF</Color>
+    <Color x:Key="ColorSlate50">#F8FAFC</Color>
+    <Color x:Key="ColorSlate100">#F1F5F9</Color>
+    <Color x:Key="ColorSlate200">#E2E8F0</Color>
+    <Color x:Key="ColorSlate300">#CBD5E1</Color>
+    <Color x:Key="ColorSlate400">#94A3B8</Color>
+    <Color x:Key="ColorSlate500">#64748B</Color>
+    <Color x:Key="ColorSlate600">#475569</Color>
+    <Color x:Key="ColorSlate700">#334155</Color>
+    <Color x:Key="ColorSlate800">#1E293B</Color>
+    <Color x:Key="ColorSlate900">#0F172A</Color>
+    <Color x:Key="ColorSlate950">#0B0F19</Color>
+
+    <!-- 2. INDIGO (Primary Brand) -->
+    <Color x:Key="ColorIndigo200">#C7D2FE</Color>
+    <Color x:Key="ColorIndigo300">#A5B4FC</Color>
+    <Color x:Key="ColorIndigo400">#818CF8</Color>
+    <Color x:Key="ColorIndigo500">#6366F1</Color>
+    <Color x:Key="ColorIndigo600">#4F46E5</Color>
+    <Color x:Key="ColorIndigo700">#4338CA</Color>
+    <Color x:Key="ColorIndigo900">#312E81</Color>
+    <Color x:Key="ColorIndigo950">#1E1B4B</Color>
+
+    <!-- 3. RED (High Severity / Error) -->
+    <Color x:Key="ColorRed300">#FCA5A5</Color>
+    <Color x:Key="ColorRed400">#F87171</Color>
+    <Color x:Key="ColorRed500">#EF4444</Color>
+    <Color x:Key="ColorRed600">#DC2626</Color>
+    <Color x:Key="ColorRed900">#7F1D1D</Color>
+    <Color x:Key="ColorRed950">#450A0A</Color>
+
+    <!-- 4. AMBER (Medium Severity / Warning) -->
+    <Color x:Key="ColorAmber200">#FDE68A</Color>
+    <Color x:Key="ColorAmber300">#FCD34D</Color>
+    <Color x:Key="ColorAmber400">#FBBF24</Color>
+    <Color x:Key="ColorAmber500">#F59E0B</Color>
+    <Color x:Key="ColorAmber900">#78350F</Color>
+    <Color x:Key="ColorAmber950">#451A03</Color>
+
+    <!-- 5. VIOLET (Low Severity / Info) -->
+    <Color x:Key="ColorViolet200">#DDD6FE</Color>
+    <Color x:Key="ColorViolet300">#C4B5FD</Color>
+    <Color x:Key="ColorViolet400">#A78BFA</Color>
+    <Color x:Key="ColorViolet500">#8B5CF6</Color>
+    <Color x:Key="ColorViolet900">#4C1D95</Color>
+    <Color x:Key="ColorViolet950">#2E1065</Color>
+
+    <!-- ============================================================== -->
+    <!-- DIRECT TAILWIND BRUSH TOKENS                                   -->
+    <!-- ============================================================== -->
+
+    <!-- Slate Brushes -->
+    <SolidColorBrush x:Key="BrushWhite" Color="{StaticResource ColorWhite}" />
+    <SolidColorBrush x:Key="BrushSlate50" Color="{StaticResource ColorSlate50}" />
+    <SolidColorBrush x:Key="BrushSlate100" Color="{StaticResource ColorSlate100}" />
+    <SolidColorBrush x:Key="BrushSlate200" Color="{StaticResource ColorSlate200}" />
+    <SolidColorBrush x:Key="BrushSlate300" Color="{StaticResource ColorSlate300}" />
+    <SolidColorBrush x:Key="BrushSlate400" Color="{StaticResource ColorSlate400}" />
+    <SolidColorBrush x:Key="BrushSlate500" Color="{StaticResource ColorSlate500}" />
+    <SolidColorBrush x:Key="BrushSlate600" Color="{StaticResource ColorSlate600}" />
+    <SolidColorBrush x:Key="BrushSlate700" Color="{StaticResource ColorSlate700}" />
+    <SolidColorBrush x:Key="BrushSlate800" Color="{StaticResource ColorSlate800}" />
+    <SolidColorBrush x:Key="BrushSlate900" Color="{StaticResource ColorSlate900}" />
+    <SolidColorBrush x:Key="BrushSlate950" Color="{StaticResource ColorSlate950}" />
+
+    <!-- Indigo Brushes -->
+    <SolidColorBrush x:Key="BrushIndigo200" Color="{StaticResource ColorIndigo200}" />
+    <SolidColorBrush x:Key="BrushIndigo300" Color="{StaticResource ColorIndigo300}" />
+    <SolidColorBrush x:Key="BrushIndigo400" Color="{StaticResource ColorIndigo400}" />
+    <SolidColorBrush x:Key="BrushIndigo500" Color="{StaticResource ColorIndigo500}" />
+    <SolidColorBrush x:Key="BrushIndigo600" Color="{StaticResource ColorIndigo600}" />
+    <SolidColorBrush x:Key="BrushIndigo700" Color="{StaticResource ColorIndigo700}" />
+    <SolidColorBrush x:Key="BrushIndigo900" Color="{StaticResource ColorIndigo900}" />
+    <SolidColorBrush x:Key="BrushIndigo950" Color="{StaticResource ColorIndigo950}" />
+
+    <!-- Red Brushes -->
+    <SolidColorBrush x:Key="BrushRed300" Color="{StaticResource ColorRed300}" />
+    <SolidColorBrush x:Key="BrushRed400" Color="{StaticResource ColorRed400}" />
+    <SolidColorBrush x:Key="BrushRed500" Color="{StaticResource ColorRed500}" />
+    <SolidColorBrush x:Key="BrushRed600" Color="{StaticResource ColorRed600}" />
+    <SolidColorBrush x:Key="BrushRed900" Color="{StaticResource ColorRed900}" />
+    <SolidColorBrush x:Key="BrushRed950" Color="{StaticResource ColorRed950}" />
+
+    <!-- Amber Brushes -->
+    <SolidColorBrush x:Key="BrushAmber200" Color="{StaticResource ColorAmber200}" />
+    <SolidColorBrush x:Key="BrushAmber300" Color="{StaticResource ColorAmber300}" />
+    <SolidColorBrush x:Key="BrushAmber400" Color="{StaticResource ColorAmber400}" />
+    <SolidColorBrush x:Key="BrushAmber500" Color="{StaticResource ColorAmber500}" />
+    <SolidColorBrush x:Key="BrushAmber900" Color="{StaticResource ColorAmber900}" />
+    <SolidColorBrush x:Key="BrushAmber950" Color="{StaticResource ColorAmber950}" />
+
+    <!-- Violet Brushes -->
+    <SolidColorBrush x:Key="BrushViolet200" Color="{StaticResource ColorViolet200}" />
+    <SolidColorBrush x:Key="BrushViolet300" Color="{StaticResource ColorViolet300}" />
+    <SolidColorBrush x:Key="BrushViolet400" Color="{StaticResource ColorViolet400}" />
+    <SolidColorBrush x:Key="BrushViolet500" Color="{StaticResource ColorViolet500}" />
+    <SolidColorBrush x:Key="BrushViolet900" Color="{StaticResource ColorViolet900}" />
+    <SolidColorBrush x:Key="BrushViolet950" Color="{StaticResource ColorViolet950}" />
+
+    <!-- ============================================================== -->
+    <!-- SEMANTIC ALIAS BRUSHES (MAPPED TO THE 5 PALETTES)              -->
+    <!-- ============================================================== -->
+
+    <!-- Surfaces & Backgrounds -->
+    <SolidColorBrush x:Key="SurfaceWindowBrush" Color="{StaticResource ColorSlate950}" />
+    <SolidColorBrush x:Key="SurfaceBaseBrush" Color="{StaticResource ColorSlate900}" />
+    <SolidColorBrush x:Key="SurfaceSidebarBrush" Color="{StaticResource ColorSlate900}" />
+    <SolidColorBrush x:Key="SurfaceCardBrush" Color="{StaticResource ColorSlate900}" />
+    <SolidColorBrush x:Key="SurfaceSubCardBrush" Color="{StaticResource ColorSlate800}" />
+    <SolidColorBrush x:Key="SurfaceDialogBrush" Color="{StaticResource ColorSlate900}" />
+    <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="{StaticResource ColorSlate800}" />
+    <SolidColorBrush x:Key="SurfaceOverlayBrush" Color="{StaticResource ColorSlate800}" />
+    <SolidColorBrush x:Key="SurfaceMutedBrush" Color="{StaticResource ColorSlate950}" />
+    <SolidColorBrush x:Key="SurfaceInputBrush" Color="{StaticResource ColorSlate950}" />
+    <SolidColorBrush x:Key="SurfaceInputFocusBrush" Color="{StaticResource ColorSlate900}" />
+    <SolidColorBrush x:Key="SurfaceInputCardBrush" Color="{StaticResource ColorSlate900}" />
+
+    <!-- Interactive Elements & Chips -->
+    <SolidColorBrush x:Key="InteractiveSubtleBrush" Color="{StaticResource ColorSlate800}" />
+    <SolidColorBrush x:Key="InteractiveHoverBrush" Color="{StaticResource ColorSlate700}" />
+    <SolidColorBrush x:Key="InteractivePressedBrush" Color="{StaticResource ColorSlate800}" />
+    <SolidColorBrush x:Key="InteractiveOutlinedHoverBrush" Color="{StaticResource ColorIndigo950}" />
+    <SolidColorBrush x:Key="InteractiveFabHoverBrush" Color="{StaticResource ColorSlate700}" />
+    <SolidColorBrush x:Key="ChipBgBrush" Color="{StaticResource ColorSlate800}" />
+    <SolidColorBrush x:Key="BadgeBgBrush" Color="{StaticResource ColorSlate800}" />
+    <SolidColorBrush x:Key="TagBgBrush" Color="{StaticResource ColorIndigo950}" />
+    <SolidColorBrush x:Key="TagSecondaryBgBrush" Color="{StaticResource ColorSlate800}" />
+    <SolidColorBrush x:Key="HeroIconBgBrush" Color="{StaticResource ColorIndigo950}" />
+
+    <!-- Borders -->
+    <SolidColorBrush x:Key="BorderSubtleBrush" Color="{StaticResource ColorSlate800}" />
+    <SolidColorBrush x:Key="BorderBaseBrush" Color="{StaticResource ColorSlate800}" />
+    <SolidColorBrush x:Key="BorderDefaultBrush" Color="{StaticResource ColorSlate700}" />
+    <SolidColorBrush x:Key="BorderElevatedBrush" Color="{StaticResource ColorSlate700}" />
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="{StaticResource ColorSlate600}" />
+    <SolidColorBrush x:Key="BorderButtonBrush" Color="{StaticResource ColorSlate700}" />
+    <SolidColorBrush x:Key="BorderOutlinedBrush" Color="{StaticResource ColorIndigo700}" />
+    <SolidColorBrush x:Key="BorderFocusBrush" Color="{StaticResource ColorIndigo500}" />
+
+    <!-- Primary Accent (Indigo) -->
+    <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource ColorIndigo500}" />
+    <SolidColorBrush x:Key="PrimaryHoverBrush" Color="{StaticResource ColorIndigo600}" />
+    <SolidColorBrush x:Key="PrimaryPressedBrush" Color="{StaticResource ColorIndigo700}" />
+    <SolidColorBrush x:Key="PrimaryLightBrush" Color="{StaticResource ColorIndigo400}" />
+    <SolidColorBrush x:Key="PrimarySubtleBrush" Color="{StaticResource ColorIndigo300}" />
+    <SolidColorBrush x:Key="PrimarySoftBrush" Color="{StaticResource ColorIndigo200}" />
+
+    <!-- Severity: High (Red) -->
+    <SolidColorBrush x:Key="SeverityHighBrush" Color="{StaticResource ColorRed500}" />
+    <SolidColorBrush x:Key="SeverityHighLightBrush" Color="{StaticResource ColorRed300}" />
+    <SolidColorBrush x:Key="SeverityHighSurfaceBrush" Color="{StaticResource ColorRed950}" />
+    <SolidColorBrush x:Key="SeverityHighSurfaceAltBrush" Color="{StaticResource ColorRed950}" />
+    <SolidColorBrush x:Key="SeverityHighBadgeBrush" Color="{StaticResource ColorRed900}" />
+
+    <!-- Severity: Medium (Amber) -->
+    <SolidColorBrush x:Key="SeverityMediumBrush" Color="{StaticResource ColorAmber500}" />
+    <SolidColorBrush x:Key="SeverityMediumLightBrush" Color="{StaticResource ColorAmber200}" />
+    <SolidColorBrush x:Key="SeverityMediumSurfaceBrush" Color="{StaticResource ColorAmber950}" />
+    <SolidColorBrush x:Key="SeverityMediumBadgeBrush" Color="{StaticResource ColorAmber900}" />
+
+    <!-- Severity: Low (Violet) -->
+    <SolidColorBrush x:Key="SeverityLowBrush" Color="{StaticResource ColorViolet500}" />
+    <SolidColorBrush x:Key="SeverityLowLightBrush" Color="{StaticResource ColorViolet200}" />
+    <SolidColorBrush x:Key="SeverityLowSurfaceBrush" Color="{StaticResource ColorViolet950}" />
+    <SolidColorBrush x:Key="SeverityLowBadgeBrush" Color="{StaticResource ColorViolet900}" />
+
+    <!-- Text & Foregrounds (Slate & White) -->
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource ColorWhite}" />
+    <SolidColorBrush x:Key="TextBrightBrush" Color="{StaticResource ColorSlate100}" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource ColorSlate300}" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource ColorSlate400}" />
+    <SolidColorBrush x:Key="TextDisabledBrush" Color="{StaticResource ColorSlate500}" />
+
+</ResourceDictionary>
