@@ -36,7 +36,7 @@ To launch the cross-platform Avalonia desktop application from the repository ro
 ```bash
 dotnet run --project src/ArchDiver.GUI
 ```
-Once launched, open a target project directory from the welcome screen to run smell analysis, explore the interactive dependency graph, and inspect component, class, and method metrics. For more details on the GUI architecture, see [src/ArchDiver.GUI/README.md](src/ArchDiver.GUI/README.md).
+Once launched, open a target project directory from the welcome screen to run smell analysis, explore the interactive dependency graph, and inspect component, class, and method metrics. For GUI architecture and debugging instructions (Avalonia Developer Tools `F12` inspector & IDE debugging), see [src/ArchDiver.GUI/README.md](src/ArchDiver.GUI/README.md).
 
 ### Packaging (True Single-File)
 To create a fully self-contained, single-file CLI executable for Windows (includes runtime and all native dependencies):
