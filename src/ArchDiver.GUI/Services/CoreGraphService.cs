@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using ArchDiver.Core.Infrastructure;
 using ArchDiver.Core.Models;
 using ArchDiver.Core.Pipeline;
@@ -71,6 +72,7 @@ public class CoreGraphService : ICoreGraphService
         var componentMethodsByName = new Dictionary<string, List<MethodResult>>(StringComparer.OrdinalIgnoreCase);
         var componentClassesByName = new Dictionary<string, List<ClassMetricInfo>>(StringComparer.OrdinalIgnoreCase);
         var classesByRelativeDir = new Dictionary<string, List<ClassMetricInfo>>(StringComparer.OrdinalIgnoreCase);
+        var resultsLock = new Lock();
 
         try
         {
@@ -96,34 +98,37 @@ public class CoreGraphService : ICoreGraphService
                         ? rootFolderName
                         : Path.GetFileName(directoryName);
 
-                    if (!componentMethodsByName.TryGetValue(compKey, out var methodList))
+                    lock (resultsLock)
                     {
-                        methodList = new List<MethodResult>();
-                        componentMethodsByName[compKey] = methodList;
-                    }
+                        if (!componentMethodsByName.TryGetValue(compKey, out var methodList))
+                        {
+                            methodList = new List<MethodResult>();
+                            componentMethodsByName[compKey] = methodList;
+                        }
 
-                    if (!componentClassesByName.TryGetValue(compKey, out var classList))
-                    {
-                        classList = new List<ClassMetricInfo>();
-                        componentClassesByName[compKey] = classList;
-                    }
+                        if (!componentClassesByName.TryGetValue(compKey, out var classList))
+                        {
+                            classList = new List<ClassMetricInfo>();
+                            componentClassesByName[compKey] = classList;
+                        }
 
-                    if (!classesByRelativeDir.TryGetValue(normalizedRelDir, out var dirClassList))
-                    {
-                        dirClassList = new List<ClassMetricInfo>();
-                        classesByRelativeDir[normalizedRelDir] = dirClassList;
-                    }
+                        if (!classesByRelativeDir.TryGetValue(normalizedRelDir, out var dirClassList))
+                        {
+                            dirClassList = new List<ClassMetricInfo>();
+                            classesByRelativeDir[normalizedRelDir] = dirClassList;
+                        }
 
-                    foreach (var comp in result.Components)
-                    {
-                        string className = string.IsNullOrEmpty(comp.Name) || comp.Name == "UnnamedComponent"
-                            ? fileNameWithoutExtension
-                            : comp.Name;
+                        foreach (var comp in result.Components)
+                        {
+                            string className = string.IsNullOrEmpty(comp.Name) || comp.Name == "UnnamedComponent"
+                                ? fileNameWithoutExtension
+                                : comp.Name;
 
-                        var classInfo = new ClassMetricInfo(className, comp.Lcom, comp.Attribute, comp.Methods);
-                        classList.Add(classInfo);
-                        dirClassList.Add(classInfo);
-                        methodList.AddRange(comp.Methods);
+                            var classInfo = new ClassMetricInfo(className, comp.Lcom, comp.Attribute, comp.Methods);
+                            classList.Add(classInfo);
+                            dirClassList.Add(classInfo);
+                            methodList.AddRange(comp.Methods);
+                        }
                     }
                 });
 

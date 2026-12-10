@@ -1,0 +1,155 @@
+<Project>
+  <!--
+    Workaround for dotnet/sdk ResolvePackageAssets.cs (AnalyzerResolver.IsFileCompilerVersionSpecific)
+    calling file.IndexOf("/roslyn") without StringComparison.Ordinal.
+    Under ICU collation for Thai (th-TH) and other locales where '/' is sort-ignorable,
+    IndexOf("/roslyn") returns the index of 'r' instead of '/', causing Version.TryParse to fail
+    and loading every roslyn* analyzer folder simultaneously (CS0101 / CS0579 / CS0102 / CS0111).
+  -->
+  <UsingTask TaskName="DeduplicateRoslynAnalyzersTask"
+             TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Analyzers ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <CompilerApiVersion ParameterType="System.String" />
+      <AnalyzersToRemove ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.Collections.Generic" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="Microsoft.Build.Framework" />
+      <Code Type="Fragment" Language="cs">
+        <![CDATA[
+        Version targetCompilerVersion = null;
+        if (!string.IsNullOrEmpty(CompilerApiVersion))
+        {
+            int digitStart = -1;
+            for (int i = 0; i < CompilerApiVersion.Length; i++)
+            {
+                if (char.IsDigit(CompilerApiVersion[i]))
+                {
+                    digitStart = i;
+                    break;
+                }
+            }
+
+            if (digitStart > 0 &&
+                string.Equals(CompilerApiVersion.Substring(0, digitStart), "roslyn", StringComparison.OrdinalIgnoreCase))
+            {
+                Version parsed;
+                if (Version.TryParse(CompilerApiVersion.Substring(digitStart), out parsed))
+                {
+                    targetCompilerVersion = parsed;
+                }
+            }
+        }
+
+        var groups = new Dictionary<string, List<KeyValuePair<ITaskItem, Version>>>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (ITaskItem item in Analyzers)
+        {
+            string normalized = item.ItemSpec.Replace('\\', '/');
+            int analyzersIdx = normalized.IndexOf("/analyzers/", StringComparison.OrdinalIgnoreCase);
+            if (analyzersIdx < 0)
+            {
+                continue;
+            }
+
+            int roslynIdx = normalized.IndexOf("/roslyn", analyzersIdx + "/analyzers".Length, StringComparison.OrdinalIgnoreCase);
+            if (roslynIdx < 0)
+            {
+                continue;
+            }
+
+            int versionStart = roslynIdx + "/roslyn".Length;
+            int versionEnd = normalized.IndexOf('/', versionStart);
+            if (versionEnd < 0)
+            {
+                continue;
+            }
+
+            string versionText = normalized.Substring(versionStart, versionEnd - versionStart);
+            Version analyzerVersion;
+            if (!Version.TryParse(versionText, out analyzerVersion))
+            {
+                continue;
+            }
+
+            string packageId = item.GetMetadata("NuGetPackageId");
+            string fileName = Path.GetFileName(normalized);
+            string groupKey = (packageId ?? string.Empty) + "|" + fileName;
+
+            List<KeyValuePair<ITaskItem, Version>> list;
+            if (!groups.TryGetValue(groupKey, out list))
+            {
+                list = new List<KeyValuePair<ITaskItem, Version>>();
+                groups[groupKey] = list;
+            }
+
+            list.Add(new KeyValuePair<ITaskItem, Version>(item, analyzerVersion));
+        }
+
+        var toRemove = new List<ITaskItem>();
+        foreach (var entry in groups)
+        {
+            List<KeyValuePair<ITaskItem, Version>> list = entry.Value;
+            if (list.Count <= 1)
+            {
+                continue;
+            }
+
+            Version maxApplicable = null;
+            foreach (var pair in list)
+            {
+                if (targetCompilerVersion != null && pair.Value > targetCompilerVersion)
+                {
+                    continue;
+                }
+
+                if (maxApplicable == null || pair.Value > maxApplicable)
+                {
+                    maxApplicable = pair.Value;
+                }
+            }
+
+            foreach (var pair in list)
+            {
+                if (maxApplicable == null || pair.Value != maxApplicable)
+                {
+                    toRemove.Add(pair.Key);
+                }
+            }
+        }
+
+        AnalyzersToRemove = toRemove.ToArray();
+        ]]>
+      </Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="DeduplicateRoslynAnalyzersForLocaleBug"
+          AfterTargets="ResolveLockFileAnalyzers"
+          Condition="'@(Analyzer)' != ''">
+    <ItemGroup>
+      <_AllAnalyzerFileNames Include="@(Analyzer->'%(Filename)%(Extension)')" />
+      <_DistinctAnalyzerFileNames Include="@(_AllAnalyzerFileNames->Distinct())" />
+    </ItemGroup>
+
+    <PropertyGroup>
+      <_TotalAnalyzerCount>@(_AllAnalyzerFileNames->Count())</_TotalAnalyzerCount>
+      <_DistinctAnalyzerFileCount>@(_DistinctAnalyzerFileNames->Count())</_DistinctAnalyzerFileCount>
+    </PropertyGroup>
+
+    <DeduplicateRoslynAnalyzersTask
+        Condition="'$(_TotalAnalyzerCount)' != '$(_DistinctAnalyzerFileCount)'"
+        Analyzers="@(Analyzer)"
+        CompilerApiVersion="$(CompilerApiVersion)">
+      <Output TaskParameter="AnalyzersToRemove" ItemName="_DuplicateRoslynAnalyzers" />
+    </DeduplicateRoslynAnalyzersTask>
+
+    <ItemGroup Condition="'@(_DuplicateRoslynAnalyzers)' != ''">
+      <Analyzer Remove="@(_DuplicateRoslynAnalyzers)" />
+    </ItemGroup>
+  </Target>
+</Project>

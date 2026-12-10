@@ -98,3 +98,31 @@ To run all unit tests:
 ```bash
 dotnet test
 ```
+
+To run tests with Cobertura code coverage (Microsoft.Testing.Platform + `coverlet.MTP`):
+
+```bash
+dotnet test -- --coverlet --coverlet-output-format cobertura
+```
+
+## Debugging the GUI
+
+### Avalonia Developer Tools (Visual Tree, Styles & Bindings)
+
+In `Debug` builds, `ArchDiver.GUI` references `AvaloniaUI.DiagnosticsSupport` and calls `this.AttachDeveloperTools()` in [`App.axaml.cs`](App.axaml.cs).
+
+1. Install the standalone Avalonia Developer Tools global CLI tool (one-time setup; includes a free Community license):
+   ```bash
+   dotnet tool install --global AvaloniaUI.DeveloperTools
+   ```
+2. Launch the GUI in `Debug` mode:
+   ```bash
+   dotnet run --project src/ArchDiver.GUI
+   ```
+3. Focus the ArchDiver window and press **`F12`** to launch and attach Avalonia Developer Tools (`avdt`). On first launch, sign in with your Avalonia Portal account.
+4. Press **`Ctrl+Shift+K`** (`Cmd+Shift+K` on macOS) to pick any UI element on screen and inspect its visual tree, layout bounds, styles, `DataContext`, and live property bindings.
+
+### C# Debugger & Avalonia Trace Logs
+
+- **IDE Debugging (Visual Studio, Rider, or VS Code with C# Dev Kit):** Set `src/ArchDiver.GUI/ArchDiver.GUI.csproj` as the startup project, place breakpoints in ViewModels, Services, or [`GraphCanvasControl.cs`](Controls/GraphCanvasControl.cs), and start debugging in `Debug` mode.
+- **Trace Output:** [`Program.cs`](Program.cs) enables `.LogToTrace()`, routing Avalonia binding warnings, resource lookup issues, and layout diagnostics directly to your IDE's Debug Output panel.

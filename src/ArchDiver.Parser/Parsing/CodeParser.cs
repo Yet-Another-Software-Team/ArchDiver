@@ -1,10 +1,8 @@
-using System.Runtime.InteropServices;
-using System.IO;
 using TreeSitterParser = TreeSitter.Parser;
 using TreeSitter;
+using TreeSitterLanguagePack;
 using ArchDiver.Parser.Abstractions;
 using ArchDiver.Core.Models;
-using ArchDiver.Parser.Infrastructure;
 using System;
 using System.Linq;
 
@@ -22,25 +20,20 @@ public class CodeParser(ILanguageProvider provider)
         if (provider == null) throw new ArgumentNullException(nameof(provider));
 
         string langId = provider.LanguageId.ToLowerInvariant();
+        string? tslpError = null;
 
         try
         {
             // Use TreeSitterLanguagePack to download and cache automatically as primary strategy
-            IntPtr langPtrPtr = TslpNative.GetLanguage(langId);
-
-            if (langPtrPtr != IntPtr.Zero)
+            var language = TreeSitterLanguagePackConverter.GetLanguage(langId);
+            if (language != null)
             {
-                // Dereference to get TSLanguage*
-                IntPtr langPtr = Marshal.ReadIntPtr(langPtrPtr);
-                if (langPtr != IntPtr.Zero)
-                {
-                    return new TreeSitter.Language(langPtr);
-                }
+                return language;
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // For now, we fall through to the manual load
+            tslpError = ex.Message;
         }
 
         // Fallback: Try to load via TreeSitter.DotNet's standard mechanism
@@ -51,10 +44,9 @@ public class CodeParser(ILanguageProvider provider)
         }
         catch (Exception ex)
         {
-            string lastTslpError = TslpNative.GetLastError();
             throw new InvalidOperationException(
                 $"Failed to load Tree-sitter native library for {provider.LanguageId}. " +
-                $"TSLP attempt for '{langId}' failed with: {lastTslpError}", ex);
+                $"TSLP attempt for '{langId}' failed with: {tslpError ?? "Unknown error"}", ex);
         }
     }
 
@@ -81,7 +73,7 @@ public class CodeParser(ILanguageProvider provider)
         return MapToAstNode(tree.RootNode, sourceCode);
     }
 
-    private static AstNode MapToAstNode(Node tsNode, string sourceCode)
+    private static AstNode MapToAstNode(TreeSitter.Node tsNode, string sourceCode)
     {
         var node = new AstNode
         {
