@@ -12,7 +12,42 @@ ArchDiver is an AI-driven codebase analysis tool designed to detect architectura
 - **Robust Error Reporting:** Detailed summaries of analysis failures with troubleshooting tips.
 - **Diagnostic Logging:** Automatic file logging for detailed analysis traces.
 
-## Getting Started
+## Installation
+
+### Windows
+
+- **Graphical Installer (`.msi`)** *(recommended for Desktop GUI & CLI)*:
+  Download `ArchDiver-<version>-win-x64.msi` (or `win-arm64`) from [GitHub Releases](https://github.com/Yet-Another-Software-Team/ArchDiver/releases). The installer lets you choose **ArchDiver Desktop GUI**, **ArchDiver CLI** (adds `archdiver` to `PATH`), or both.
+- **Command-Line One-Liner (PowerShell — no admin required):**
+  ```powershell
+  # Install both Desktop GUI and CLI
+  irm https://raw.githubusercontent.com/Yet-Another-Software-Team/ArchDiver/main/installer/install.ps1 | iex
+
+  # Install CLI only (or -Component gui)
+  & ([scriptblock]::Create((irm https://raw.githubusercontent.com/Yet-Another-Software-Team/ArchDiver/main/installer/install.ps1))) -Component cli
+
+  # Uninstall
+  & ([scriptblock]::Create((irm https://raw.githubusercontent.com/Yet-Another-Software-Team/ArchDiver/main/installer/install.ps1))) -Uninstall
+  ```
+
+### Linux & macOS
+
+- **Command-Line One-Liner:**
+  ```bash
+  # Install both Desktop GUI and CLI
+  curl -fsSL https://raw.githubusercontent.com/Yet-Another-Software-Team/ArchDiver/main/installer/install.sh | sh
+
+  # Install CLI only (or --component gui)
+  curl -fsSL https://raw.githubusercontent.com/Yet-Another-Software-Team/ArchDiver/main/installer/install.sh | sh -s -- --component cli
+
+  # Uninstall
+  curl -fsSL https://raw.githubusercontent.com/Yet-Another-Software-Team/ArchDiver/main/installer/install.sh | sh -s -- --uninstall
+  ```
+- **Native Packages (from [GitHub Releases](https://github.com/Yet-Another-Software-Team/ArchDiver/releases)):**
+  - **Debian / Ubuntu (`.deb`):** `sudo apt install ./archdiver_<version>_amd64.deb`
+  - **macOS (`.dmg`):** Open `ArchDiver-<version>-osx-arm64.dmg` (or `osx-x64`) and drag `ArchDiver.app` to Applications.
+
+## Getting Started (Building from Source)
 
 ### Prerequisites
 - [.NET 10.0 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
@@ -38,12 +73,16 @@ dotnet run --project src/ArchDiver.GUI
 ```
 Once launched, open a target project directory from the welcome screen to run smell analysis, explore the interactive dependency graph, and inspect component, class, and method metrics. For GUI architecture and debugging instructions (Avalonia Developer Tools `F12` inspector & IDE debugging), see [src/ArchDiver.GUI/README.md](src/ArchDiver.GUI/README.md).
 
-### Packaging (True Single-File)
-To create a fully self-contained, single-file CLI executable for Windows (includes runtime and all native dependencies):
-```bash
-dotnet publish src/ArchDiver.Cli/ArchDiver.Cli.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:PublishReadyToRun=true -p:IncludeNativeLibrariesForSelfExtract=true -o ./publish
+### Packaging & Installers
+To build local release archives and native installers (Windows `.msi` + `.zip`, Linux `.deb` + `.tar.gz`, macOS `.dmg` + `.tar.gz`), see [installer/README.md](installer/README.md):
+```powershell
+# Windows (.msi + .zip + checksums)
+.\installer\build-packages.ps1 -Version 0.1.0 -Rid win-x64
 ```
-The resulting `ArchDiver.Cli.exe` in the `./publish` directory is the only file needed for distribution.
+```bash
+# Linux / macOS
+./installer/build-packages.sh --version 0.1.0
+```
 
 ## CLI Reference
 

@@ -6,6 +6,7 @@
     x:Class="ArchDiver.GUI.Views.MainWindow"
     x:DataType="vm:MainWindowViewModel"
     Title="ArchDiver - Architecture Graph &amp; Smells Explorer"
+    Icon="/Assets/archdiver.ico"
     Width="1280"
     Height="860"
     MinWidth="960"

@@ -1,0 +1,22 @@
+<Project Sdk="WixToolset.Sdk/6.0.2">
+  <PropertyGroup>
+    <OutputType>Package</OutputType>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <InstallerVersion Condition="'$(InstallerVersion)' == ''">$(Version)</InstallerVersion>
+    <InstallerVersion Condition="'$(InstallerVersion)' == ''">0.1.0</InstallerVersion>
+    <StageDir Condition="'$(StageDir)' == ''">$(MSBuildProjectDirectory)\..\..\artifacts\msi-stage</StageDir>
+    <OutputName>ArchDiver-$(InstallerVersion)-win-$(InstallerPlatform)</OutputName>
+    <DefineConstants>
+      InstallerVersion=$(InstallerVersion);
+      StageSharedDir=$(StageDir)\shared;
+      StageGuiDir=$(StageDir)\gui;
+      StageCliDir=$(StageDir)\cli
+    </DefineConstants>
+    <!-- Suppress ICE61/ICE38/ICE64 noise for per-machine shortcuts/registry keys when appropriate -->
+    <SuppressIces>ICE61</SuppressIces>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="6.0.2" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,231 @@
+name: Build & Publish Installers
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version string for dry-run packaging (e.g. 0.1.0-rc.1)"
+        required: false
+        default: "0.1.0-dev"
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "true"
+
+jobs:
+  resolve-version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+      is_release: ${{ steps.ver.outputs.is_release }}
+    steps:
+      - id: ver
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+            VERSION="${TAG#v}"
+            echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+            echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+            echo "is_release=true" >> "$GITHUB_OUTPUT"
+          else
+            VERSION="${{ github.event.inputs.version || '0.1.0-dev' }}"
+            VERSION="${VERSION#v}"
+            echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
+            echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+            echo "is_release=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  build-windows:
+    needs: resolve-version
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rid: ["win-x64", "win-arm64"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+          dotnet-quality: ga
+
+      - name: Build Windows packages and MSI
+        shell: pwsh
+        run: |
+          .\installer\build-packages.ps1 `
+            -Version "${{ needs.resolve-version.outputs.version }}" `
+            -Rid "${{ matrix.rid }}" `
+            -OutputDir "artifacts/dist"
+
+      - name: Smoke test Windows x64 CLI & install.ps1
+        if: matrix.rid == 'win-x64'
+        shell: pwsh
+        run: |
+          $testDir = Join-Path $env:RUNNER_TEMP "archdiver-smoke"
+          .\installer\install.ps1 -Component all -LocalArchiveDir "artifacts/dist" -InstallDir $testDir -NoPath -NoShortcut
+          & (Join-Path $testDir "archdiver.exe") --version
+          if ($LASTEXITCODE -ne 0) { throw "archdiver --version failed with exit code $LASTEXITCODE" }
+          $out = & (Join-Path $testDir "archdiver.exe") analyze src/ArchDiver.Shared --show-all | Out-String
+          Write-Host $out
+          if ($LASTEXITCODE -notin @(0, 1) -or $out -notmatch "Smell Analysis Predictions") {
+            throw "archdiver analyze smoke test failed (exit=$LASTEXITCODE)"
+          }
+          .\installer\install.ps1 -Uninstall -InstallDir $testDir
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.rid }}
+          path: artifacts/dist/*
+
+  build-linux:
+    needs: resolve-version
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rid: ["linux-x64", "linux-arm64"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+          dotnet-quality: ga
+
+      - name: Build Linux packages (.tar.gz and .deb)
+        shell: bash
+        run: |
+          chmod +x installer/build-packages.sh installer/install.sh
+          ./installer/build-packages.sh \
+            --version "${{ needs.resolve-version.outputs.version }}" \
+            --rid "${{ matrix.rid }}" \
+            --output artifacts/dist
+
+      - name: Smoke test Linux x64 CLI & install.sh
+        if: matrix.rid == 'linux-x64'
+        shell: bash
+        run: |
+          TEST_PREFIX="${RUNNER_TEMP}/archdiver-smoke"
+          ./installer/install.sh --component all --local-dir artifacts/dist --prefix "$TEST_PREFIX"
+          "${TEST_PREFIX}/bin/archdiver" --version
+          set +e
+          OUT="$("${TEST_PREFIX}/bin/archdiver" analyze src/ArchDiver.Shared --show-all 2>&1)"
+          RC=$?
+          set -e
+          echo "$OUT"
+          if [[ "$RC" -ne 0 && "$RC" -ne 1 ]] || ! echo "$OUT" | grep -q "Smell Analysis Predictions"; then
+            echo "CLI smoke test failed (rc=$RC)" >&2
+            exit 1
+          fi
+          ./installer/install.sh --uninstall --prefix "$TEST_PREFIX"
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.rid }}
+          path: artifacts/dist/*
+
+  build-macos:
+    needs: resolve-version
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rid: ["osx-arm64", "osx-x64"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+          dotnet-quality: ga
+
+      - name: Build macOS packages (.tar.gz and .dmg)
+        shell: bash
+        run: |
+          chmod +x installer/build-packages.sh installer/install.sh
+          ./installer/build-packages.sh \
+            --version "${{ needs.resolve-version.outputs.version }}" \
+            --rid "${{ matrix.rid }}" \
+            --output artifacts/dist
+
+      - name: Smoke test macOS arm64 CLI & install.sh
+        if: matrix.rid == 'osx-arm64'
+        shell: bash
+        run: |
+          TEST_PREFIX="${RUNNER_TEMP}/archdiver-smoke"
+          ./installer/install.sh --component all --local-dir artifacts/dist --prefix "$TEST_PREFIX"
+          "${TEST_PREFIX}/bin/archdiver" --version
+          set +e
+          OUT="$("${TEST_PREFIX}/bin/archdiver" analyze src/ArchDiver.Shared --show-all 2>&1)"
+          RC=$?
+          set -e
+          echo "$OUT"
+          if [[ "$RC" -ne 0 && "$RC" -ne 1 ]] || ! echo "$OUT" | grep -q "Smell Analysis Predictions"; then
+            echo "CLI smoke test failed (rc=$RC)" >&2
+            exit 1
+          fi
+          ./installer/install.sh --uninstall --prefix "$TEST_PREFIX"
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.rid }}
+          path: artifacts/dist/*
+
+  publish-release:
+    needs: [resolve-version, build-windows, build-linux, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-staging
+          pattern: dist-*
+          merge-multiple: true
+
+      - name: Combine SHA-256 checksums
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          cp release-staging/* release-assets/
+          cat release-assets/checksums-*.txt | sort -k2 > release-assets/checksums.txt
+          rm -f release-assets/checksums-*.txt
+          ls -lh release-assets/
+          cat release-assets/checksums.txt
+
+      - name: Upload combined release artifact (dry-run / workflow_dispatch)
+        if: needs.resolve-version.outputs.is_release != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: archdiver-release-${{ needs.resolve-version.outputs.version }}
+          path: release-assets/*
+
+      - name: Create GitHub Release
+        if: needs.resolve-version.outputs.is_release == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.resolve-version.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* \
+              --title "ArchDiver ${TAG}" \
+              --generate-notes
+          fi
