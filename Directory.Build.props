@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <Version Condition="'$(Version)' == ''">0.1.0</Version>
+    <Product>ArchDiver</Product>
+    <Authors>Sirapob Phasut and Khunakorn Pattayakorn</Authors>
+    <GenerateAssemblyCompanyAttribute>false</GenerateAssemblyCompanyAttribute>
+    <Copyright>Copyright (c) 2026 Sirapob Phasut and Khunakorn Pattayakorn</Copyright>
+    <RepositoryUrl>https://github.com/Yet-Another-Software-Team/ArchDiver</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+</Project>

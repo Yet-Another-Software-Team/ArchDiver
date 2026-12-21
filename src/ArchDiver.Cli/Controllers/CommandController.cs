@@ -1,3 +1,4 @@
+using System.Reflection;
 using ArchDiver.Core.Abstractions;
 using ArchDiver.Cli.Views;
 using Microsoft.Extensions.Logging;
@@ -30,6 +31,16 @@ public partial class CommandController(
         }
 
         string command = args[0].ToLower();
+        if (command is "--version" or "-v" or "version")
+        {
+            var version = Assembly.GetEntryAssembly()?
+                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+                ?? Assembly.GetEntryAssembly()?.GetName().Version?.ToString()
+                ?? "0.1.0";
+            Console.WriteLine($"ArchDiver CLI {version}");
+            return 0;
+        }
+
         string? targetPath = (command == "explore" || command == "analyze") && args.Length > 1
             ? args[1]
             : null;

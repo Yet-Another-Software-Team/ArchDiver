@@ -1,0 +1,143 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <Package Name="ArchDiver"
+           Manufacturer="Sirapob Phasut and Khunakorn Pattayakorn"
+           Version="$(var.InstallerVersion)"
+           UpgradeCode="B7E4F3A2-8C61-4D95-9E12-3A4F7B8C9D01"
+           Scope="perMachine"
+           Compressed="yes">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed."
+                  AllowSameVersionUpgrades="yes" />
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Application Icon and Add/Remove Programs Metadata -->
+    <Icon Id="ArchDiverIcon" SourceFile="..\assets\archdiver.ico" />
+    <Property Id="ARPPRODUCTICON" Value="ArchDiverIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/Yet-Another-Software-Team/ArchDiver" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/Yet-Another-Software-Team/ArchDiver/issues" />
+    <Property Id="ARPCOMMENTS" Value="AI-driven architectural smell detector (Desktop GUI &amp; CLI)." />
+
+    <!-- Feature Tree UI with MIT License -->
+    <ui:WixUI Id="WixUI_FeatureTree" />
+    <WixVariable Id="WixUILicenseRtf" Value="..\assets\LICENSE.rtf" />
+
+    <!-- Installation Directories -->
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="ArchDiver" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ArchDiverMenuFolder" Name="ArchDiver" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder" />
+
+    <!-- Selectable Features -->
+    <Feature Id="GuiFeature"
+             Title="ArchDiver Desktop GUI"
+             Description="Interactive Avalonia desktop application for architecture dependency graph visualization and smell inspection."
+             Level="1"
+             AllowAbsent="yes">
+      <ComponentGroupRef Id="SharedRuntimeComponents" />
+      <ComponentGroupRef Id="GuiPayloadComponents" />
+      <ComponentRef Id="GuiStartMenuShortcut" />
+      <Feature Id="DesktopShortcutFeature"
+               Title="Desktop Shortcut"
+               Description="Create a Desktop shortcut for ArchDiver Desktop GUI."
+               Level="1"
+               AllowAbsent="yes">
+        <ComponentRef Id="GuiDesktopShortcut" />
+      </Feature>
+    </Feature>
+
+    <Feature Id="CliFeature"
+             Title="ArchDiver CLI"
+             Description="Command-line interface (archdiver) for local architectural smell analysis and CI pipelines."
+             Level="1"
+             AllowAbsent="yes">
+      <ComponentGroupRef Id="SharedRuntimeComponents" />
+      <ComponentGroupRef Id="CliPayloadComponents" />
+      <Feature Id="CliPathFeature"
+               Title="Add to System PATH"
+               Description="Adds ArchDiver to the system PATH so 'archdiver' can be invoked from any terminal."
+               Level="1"
+               AllowAbsent="yes">
+        <ComponentRef Id="CliPathEnvironment" />
+      </Feature>
+    </Feature>
+  </Package>
+
+  <!-- Shared .NET Runtime, Tree-sitter, ONNX Runtime, and Core Libraries (installed once, shared by GUI & CLI) -->
+  <Fragment>
+    <ComponentGroup Id="SharedRuntimeComponents" Directory="INSTALLFOLDER">
+      <Files Include="$(var.StageSharedDir)\**" />
+    </ComponentGroup>
+  </Fragment>
+
+  <!-- GUI-Specific Files -->
+  <Fragment>
+    <ComponentGroup Id="GuiPayloadComponents" Directory="INSTALLFOLDER">
+      <Files Include="$(var.StageGuiDir)\**" />
+    </ComponentGroup>
+  </Fragment>
+
+  <!-- CLI-Specific Files -->
+  <Fragment>
+    <ComponentGroup Id="CliPayloadComponents" Directory="INSTALLFOLDER">
+      <Files Include="$(var.StageCliDir)\**" />
+    </ComponentGroup>
+  </Fragment>
+
+  <!-- Shortcuts & Environment Variables -->
+  <Fragment>
+    <Component Id="GuiStartMenuShortcut" Directory="ArchDiverMenuFolder" Guid="C19A41D0-4E2B-4F37-8A2C-6F1D0E9B8A01">
+      <Shortcut Id="StartMenuArchDiverGui"
+                Name="ArchDiver"
+                Description="ArchDiver - Architecture Graph &amp; Smells Explorer"
+                Target="[INSTALLFOLDER]ArchDiver.GUI.exe"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="ArchDiverIcon" />
+      <RemoveFolder Id="RemoveArchDiverMenuFolder" On="uninstall" />
+      <RegistryValue Root="HKCU"
+                     Key="Software\ArchDiver"
+                     Name="StartMenuShortcutInstalled"
+                     Type="integer"
+                     Value="1"
+                     KeyPath="yes" />
+    </Component>
+
+    <Component Id="GuiDesktopShortcut" Directory="DesktopFolder" Guid="D28B52E1-5F3C-4A48-9B3D-7A2E1F0C9B02">
+      <Shortcut Id="DesktopArchDiverGui"
+                Name="ArchDiver"
+                Description="ArchDiver - Architecture Graph &amp; Smells Explorer"
+                Target="[INSTALLFOLDER]ArchDiver.GUI.exe"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="ArchDiverIcon" />
+      <RegistryValue Root="HKCU"
+                     Key="Software\ArchDiver"
+                     Name="DesktopShortcutInstalled"
+                     Type="integer"
+                     Value="1"
+                     KeyPath="yes" />
+    </Component>
+
+    <Component Id="CliPathEnvironment" Directory="INSTALLFOLDER" Guid="E37C63F2-6A4D-4B59-AC4E-8B3F2A1D0C03">
+      <Environment Id="ArchDiverPathEntry"
+                   Name="PATH"
+                   Value="[INSTALLFOLDER]"
+                   Permanent="no"
+                   Part="last"
+                   Action="set"
+                   System="yes" />
+      <RegistryValue Root="HKLM"
+                     Key="Software\ArchDiver"
+                     Name="CliPathInstalled"
+                     Type="integer"
+                     Value="1"
+                     KeyPath="yes" />
+    </Component>
+  </Fragment>
+</Wix>

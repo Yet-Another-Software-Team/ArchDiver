@@ -19,6 +19,7 @@ public partial class ConsoleViewRenderer
         Console.WriteLine("                                 --max-depth   Override maximum directory search depth.");
         Console.WriteLine("  config [path]                Shows configuration from nearest archdiver.toml or specified path.");
         Console.WriteLine("  config create [path]         Creates a default configuration file.");
+        Console.WriteLine("  --version, -v                Displays the installed ArchDiver CLI version.");
         Console.WriteLine($"\nSupported Languages: {string.Join(", ", supportedLanguages)}");
     }
 }
